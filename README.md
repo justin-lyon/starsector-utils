@@ -19,6 +19,8 @@ Download the latest version from [Releases](https://github.com/justin-lyon/stars
 - **Mac**: open the file ending in `aarch64.dmg` for an M-series chip or `x64.dmg` for Intel, and drag the app to Applications. If macOS says the app is damaged or can't be checked, run `xattr -cr "/Applications/Starsector Utils.app"` in Terminal, then open it again.
 - **Linux**: make the `.AppImage` executable and run it, or install the `.deb` on Debian and Ubuntu.
 
+When a newer version is released, the app offers it the next time it opens. Nothing is installed until you choose **Update**. On Linux, the `.deb` asks for your password to install it.
+
 ## You need your own copy of Starsector
 
 This project contains none of the game's files, which are licensed. The first time the app opens, it asks for your Starsector folder and imports ships, weapons, hullmods and pictures from it. The game isn't changed. To import again, such as after a game update, use Settings.
@@ -52,11 +54,20 @@ GitHub runs the same check, and all the tests, on every push to `main`.
 
 Open **Actions**, choose **Build Windows**, **Build macOS** or **Build Linux**, then **Run workflow**. When it finishes, the installers are under **Artifacts** on that run's page.
 
+## Update key
+
+The app only installs updates signed with this project's key. Tauri requires it, and it's free. It's separate from the paid certificates that remove the warnings from Windows and macOS.
+
+- The public key is `pubkey` in `src-tauri/tauri.conf.json`.
+- The private key and its password are the repository secrets `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. **Keep a backup of both, and never commit them.** Without them, copies people already have can't be updated.
+
+The app doesn't look for updates under `npm run tauri dev`. To see how an offer looks, set `VITE_PRETEND_UPDATE` to a version first, such as `$env:VITE_PRETEND_UPDATE = '9.9.9'` in PowerShell. It installs nothing.
+
 ## Release
 
 1. Raise the version with `npm version patch --no-git-tag-version` (or `minor`), then commit and push. The one in `package.json` is the app's only version number. GitHub makes the tag when you publish.
 2. On GitHub, open **Actions**, choose **Release**, then **Run workflow**. It runs the tests, then builds for Windows, macOS and Linux.
-3. Open **Releases**, try the installers in the new draft, and publish it.
+3. Open **Releases**, try the installers in the new draft, and publish it. Everyone's app then offers the new version.
 
 ## How it's organized
 

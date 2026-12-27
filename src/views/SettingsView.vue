@@ -1,5 +1,6 @@
 <script setup>
 import { startup } from '../utils/startup.js'
+import AppUpdates from '../components/AppUpdates.vue'
 import InstallFolder from '../components/InstallFolder.vue'
 </script>
 
@@ -13,6 +14,10 @@ import InstallFolder from '../components/InstallFolder.vue'
         choose the same folder again to refresh them.
       </p>
       <InstallFolder :current="startup.installFolder" />
+    </v-card>
+    <v-card class="pa-6 mt-4" rounded="xl" flat border>
+      <h2 class="text-title-large mb-1">App Updates</h2>
+      <AppUpdates />
     </v-card>
   </div>
 </template>

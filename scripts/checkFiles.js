@@ -18,6 +18,7 @@ const JSON_FILES = new Set([
   'package.json',
   'src-tauri/capabilities/default.json',
   'src-tauri/tauri.conf.json',
+  'src-tauri/tauri.release.conf.json',
 ])
 
 // Every other kind of file this project uses. Anything else is refused.

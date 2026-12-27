@@ -9,6 +9,11 @@ on:
       release:
         description: The ID of the release to add the installers to
         type: string
+    secrets:
+      TAURI_SIGNING_PRIVATE_KEY:
+        required: true
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD:
+        required: true
 
 permissions:
   contents: read
@@ -39,8 +44,13 @@ jobs:
       - uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          # Lets the app check that an update came from us. Only releases need it.
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
+          args: ${{ inputs.release && '--config src-tauri/tauri.release.conf.json' || '' }}
           releaseId: ${{ inputs.release }}
           uploadWorkflowArtifacts: ${{ !inputs.release }}
-          # Only needed for automatic updates, which the app doesn't have.
-          uploadUpdaterJson: false
+          # The app reads this file, latest.json, to find updates. The signatures are inside it.
+          uploadUpdaterJson: ${{ inputs.release != '' }}
+          uploadUpdaterSignatures: false

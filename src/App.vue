@@ -3,9 +3,12 @@ import { ref } from 'vue'
 import { mdiCogOutline } from '@mdi/js'
 import { APP_NAME, trayPages } from './router/index.js'
 import { startup } from './utils/startup.js'
+import { useUpdater } from './composables/useUpdater.js'
 import ItemInfoHost from './components/ItemInfoHost.vue'
+import UpdateBar from './components/UpdateBar.vue'
 
 const trayOpen = ref(false)
+useUpdater().check({ quiet: true })
 </script>
 
 <template>
@@ -32,6 +35,7 @@ const trayOpen = ref(false)
     </v-navigation-drawer>
 
     <v-main>
+      <UpdateBar />
       <router-view v-slot="{ Component }">
         <!-- Keeps each page as you left it, so a loaded save survives a trip to another page. -->
         <keep-alive>
