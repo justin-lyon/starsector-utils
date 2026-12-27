@@ -5,18 +5,20 @@ import { mdiAlertOutline, mdiContentCopy, mdiContentSaveOutline, mdiExportVarian
 import { APP_NAME } from '../router/index.js'
 import { findShip, fittingPath, savedPath, shipPath, ships } from '../utils/ships.js'
 import { HULL_SIZES, MOUNT_SIZES, MOUNT_TYPES } from '../utils/shipSearch.js'
-import { MAX_FLUX, cleanFit, emptyFit, fitFromLoadout, fitProblems, fluxStats, isEmptyFit, isOtherVersion, loadoutsFor, openBays, pointsUsed, sameFit, weaponById, weaponCost, weaponsFor, wingById, wings } from '../utils/fitting.js'
+import { MAX_FLUX, cleanFit, emptyFit, fitFromLoadout, fitProblems, fluxLimit, fluxStats, isEmptyFit, isOtherVersion, loadoutsFor, openBays, pointsUsed, sameFit, weaponById, weaponCost, weaponsFor, wingById, wings } from '../utils/fitting.js'
 import { useFitting } from '../composables/useFitting.js'
 import { vItemInfo } from '../composables/useItemInfo.js'
 import { useSavedFittings } from '../composables/useSavedFittings.js'
 import { startup } from '../utils/startup.js'
 import { DAMAGE_TYPES } from '../utils/itemInfo.js'
+import { fluxBuildUp } from '../utils/flux.js'
 import AddToFleetDialog from '../components/AddToFleetDialog.vue'
 import ExportFittingsDialog from '../components/ExportFittingsDialog.vue'
 import ImportFittingsDialog from '../components/ImportFittingsDialog.vue'
 import NoticeBar from '../components/NoticeBar.vue'
 import SaveFittingDialog from '../components/SaveFittingDialog.vue'
 import FittingHullmods from '../components/FittingHullmods.vue'
+import FluxInput from '../components/FluxInput.vue'
 import ItemImage from '../components/ItemImage.vue'
 import ItemSelect from '../components/ItemSelect.vue'
 import ShipSlotMap from '../components/ShipSlotMap.vue'
@@ -111,6 +113,13 @@ const points = computed(() => pointsUsed(ship.value, fit.value))
 const left = computed(() => ship.value.stats.ordnancePoints - points.value.total)
 const problems = computed(() => fitProblems(ship.value, fit.value))
 const flux = computed(() => fluxStats(ship.value, fit.value))
+const buildUp = computed(() => fluxBuildUp(ship.value, fit.value))
+const perSecond = (n) => `${Math.round(n).toLocaleString()} / sec`
+const signed = (n) => `${Math.round(n) > 0 ? '+' : ''}${perSecond(n)}`.replace('-', '−')
+const timeToFull = computed(() => {
+  const seconds = buildUp.value.secondsToFull
+  return seconds == null ? 'Never' : `${seconds < 10 ? seconds.toFixed(1) : Math.round(seconds).toLocaleString()} sec`
+})
 const maxFlux = computed(() => MAX_FLUX[ship.value.size])
 
 const weaponInfo = (id) => ({ kind: 'weapon', id, ship: ship.value, fit: fit.value })
@@ -215,23 +224,21 @@ onActivated(setTitle)
 
           <section class="mt-5" aria-label="Flux">
             <h2 class="text-title-medium mb-2">Flux</h2>
-            <div v-for="[key, name] in [['capacitors', 'Capacitors'], ['vents', 'Vents']]" :key="key" class="flux">
-              <v-slider v-model="fit[key]" :label="name" :max="maxFlux" step="1" color="primary" density="compact" hide-details />
-              <v-text-field
-                :model-value="fit[key]"
-                type="number"
-                min="0"
-                :max="maxFlux"
-                density="compact"
-                :aria-label="`${name}, 0 to ${maxFlux}`"
-                @update:model-value="(n) => (fit[key] = Math.min(maxFlux, Math.max(0, Math.round(Number(n)) || 0)))"
-              />
-            </div>
+            <FluxInput v-for="[key, name] in [['capacitors', 'Capacitors'], ['vents', 'Vents']]" :key="`${ship.id} ${key}`" v-model="fit[key]" :label="name" :max="maxFlux" :limit="fluxLimit(ship, fit, key)" />
             <dl>
               <div class="between"><dt class="muted">Flux Capacity</dt><dd class="num">{{ flux.capacity.toLocaleString() }}</dd></div>
-              <div class="between"><dt class="muted">Flux Dissipation</dt><dd class="num">{{ flux.dissipation.toLocaleString() }} / sec</dd></div>
+              <div class="between"><dt class="muted">Flux Dissipation</dt><dd class="num">{{ perSecond(flux.dissipation) }}</dd></div>
             </dl>
-            <p class="muted text-body-small mt-1">Before any effects from hullmods.</p>
+
+            <h3 class="text-title-small mt-4">{{ buildUp.shields ? 'Shields Up, All Weapons Firing' : 'All Weapons Firing' }}</h3>
+            <dl class="firing">
+              <div v-if="buildUp.shields" class="between"><dt class="muted">Flux from Shields</dt><dd class="num">{{ perSecond(buildUp.shields) }}</dd></div>
+              <div class="between"><dt class="muted">Flux from Weapons</dt><dd class="num">{{ perSecond(buildUp.weapons) }}</dd></div>
+              <div class="between total"><dt>Flux Build-Up</dt><dd class="num" :class="{ rising: buildUp.net > 0 }">{{ signed(buildUp.net) }}</dd></div>
+              <div v-if="Math.round(buildUp.net) !== Math.round(buildUp.sustainedNet)" class="between"><dt class="muted">After Charges Run Out</dt><dd class="num">{{ signed(buildUp.sustainedNet) }}</dd></div>
+              <div class="between"><dt class="muted">Time to Full Flux</dt><dd class="num">{{ timeToFull }}</dd></div>
+            </dl>
+            <p class="muted text-body-small mt-1">Averages after dissipation, before any effects from hullmods{{ buildUp.shields ? ' or damage to the shields' : '' }}.</p>
           </section>
         </template>
       </aside>
@@ -325,10 +332,11 @@ onActivated(setTitle)
 .between { display: flex; justify-content: space-between; gap: 12px; }
 .over { color: rgb(var(--v-theme-error)); font-weight: 500; }
 .link { color: rgb(var(--v-theme-primary)); }
-.flux { display: grid; grid-template-columns: 1fr 84px; gap: 14px; align-items: center; margin-bottom: 8px; }
-.flux :deep(.v-label) { min-width: 84px; }
 dl { margin: 10px 0 0; }
 dd { margin: 0; }
+.firing { margin-top: 4px; }
+.total { font-weight: 500; }
+.rising { color: rgb(var(--v-theme-secondary)); }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 10px; }
 .start { justify-content: center; }
 .preset { flex: 0 1 360px; min-width: 220px; }
