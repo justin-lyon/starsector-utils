@@ -1,6 +1,7 @@
 [package]
 name = "starsector-utils"
-version = "0.1.0"
+# Not used. The app's version is the one in package.json.
+version = "0.0.0"
 description = "Tools for planning a Starsector campaign"
 authors = ["jlyon"]
 edition = "2024"

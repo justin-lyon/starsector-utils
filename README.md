@@ -9,6 +9,14 @@ A desktop app for planning your Starsector campaign, for Windows, macOS and Linu
 
 Built with [Tauri](https://tauri.app), Rust, Vue 3 and Vuetify.
 
+## Install
+
+Download the latest version from [Releases](https://github.com/justin-lyon/starsector-utils/releases). The app isn't signed, so your system warns you the first time you open it.
+
+- **Windows**: run the file ending in `x64-setup.exe`. If Windows says it protected your PC, choose **More info**, then **Run anyway**. It installs for your account only, so it doesn't need an administrator. If Smart App Control is on, Windows blocks the app.
+- **Mac**: open the file ending in `aarch64.dmg` for an M-series chip or `x64.dmg` for Intel, and drag the app to Applications. If macOS says the app is damaged or can't be checked, run `xattr -cr "/Applications/Starsector Utils.app"` in Terminal, then open it again.
+- **Linux**: make the `.AppImage` executable and run it, or install the `.deb` on Debian and Ubuntu.
+
 ## You need your own copy of Starsector
 
 This project contains none of the game's files, which are licensed. The first time the app opens, it asks for your Starsector folder and imports ships, weapons, hullmods and pictures from it. The game isn't changed. To import again, such as after a game update, use Settings.
@@ -24,9 +32,29 @@ You need [Node.js](https://nodejs.org) 22.12 or newer, [Rust](https://rustup.rs)
 | `npm install` | Installs the front end's libraries |
 | `npm run tauri dev` | Runs the app and updates it as you edit |
 | `npm run tauri build` | Builds an installer for the system you're on |
+| `npm run tauri icon app-icon.svg` | Makes every icon again after you change `app-icon.svg` |
+| `npm run check:files` | Checks that Git isn't tracking any game files |
 | `npm test` | Tests the front end. Tests that need game data use what the app has imported on your computer, and are skipped if there's none |
 | `cargo test` (in `src-tauri`) | Tests the Rust side, using a tiny made-up game |
 | `cargo clippy` and `cargo fmt` (in `src-tauri`) | Checks and formats the Rust code |
+
+Run this once after cloning, so Git refuses to commit game files:
+
+```
+git config core.hooksPath .githooks
+```
+
+GitHub runs the same check, and all the tests, on every push to `main`.
+
+## Build on GitHub
+
+Open **Actions**, choose **Build Windows**, **Build macOS** or **Build Linux**, then **Run workflow**. When it finishes, the installers are under **Artifacts** on that run's page.
+
+## Release
+
+1. Raise the version with `npm version patch --no-git-tag-version` (or `minor`), then commit and push. The one in `package.json` is the app's only version number. GitHub makes the tag when you publish.
+2. On GitHub, open **Actions**, choose **Release**, then **Run workflow**. It runs the tests, then builds for Windows, macOS and Linux.
+3. Open **Releases**, try the installers in the new draft, and publish it.
 
 ## How it's organized
 

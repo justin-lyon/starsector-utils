@@ -1,0 +1,68 @@
+name: Release
+
+# Run this by hand from the Actions tab. It makes a draft release, which nobody
+# else can see until you publish it.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: release
+
+jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+
+  draft:
+    name: Create the draft release
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      release: ${{ steps.draft.outputs.release }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v$(jq -r .version package.json)"
+          existing=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq ".[] | select(.tag_name == \"$tag\") | .html_url")
+          if [ -n "$existing" ]; then
+            echo "::error::There is already a release for $tag: $existing. Raise the version in package.json, or delete that release if it is an unwanted draft."
+            exit 1
+          fi
+          release=$(gh api "repos/$GITHUB_REPOSITORY/releases" \
+            -f tag_name="$tag" \
+            -f target_commitish="$GITHUB_SHA" \
+            -f name="Starsector Utils $tag" \
+            -F body=@.github/release-notes.md \
+            -F draft=true \
+            --jq .id)
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+
+  windows:
+    needs: draft
+    permissions:
+      contents: write
+    uses: ./.github/workflows/build-windows.yml
+    with:
+      release: ${{ needs.draft.outputs.release }}
+
+  macos:
+    needs: draft
+    permissions:
+      contents: write
+    uses: ./.github/workflows/build-macos.yml
+    with:
+      release: ${{ needs.draft.outputs.release }}
+
+  linux:
+    needs: draft
+    permissions:
+      contents: write
+    uses: ./.github/workflows/build-linux.yml
+    with:
+      release: ${{ needs.draft.outputs.release }}

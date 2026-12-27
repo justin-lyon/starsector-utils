@@ -1,0 +1,41 @@
+name: Build Windows
+
+# Run this by hand from the Actions tab to get an installer to try. It appears
+# under Artifacts on the finished run. The release workflow uses this file too.
+on:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      release:
+        description: The ID of the release to add the installers to
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Windows
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: lts/*
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: npm run check:files
+      - run: npm ci
+      - uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        with:
+          releaseId: ${{ inputs.release }}
+          uploadWorkflowArtifacts: ${{ !inputs.release }}
+          # Only needed for automatic updates, which the app doesn't have.
+          uploadUpdaterJson: false

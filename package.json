@@ -12,7 +12,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "tauri": "tauri",
-    "test": "node --test"
+    "test": "node --test",
+    "check:files": "node scripts/checkFiles.js"
   },
   "dependencies": {
     "@fontsource/roboto": "^6.0.0",
