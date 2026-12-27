@@ -1,0 +1,35 @@
+// Everything the window asks the Rust side to do. The commands themselves are in src-tauri/src/commands.
+import { invoke } from '@tauri-apps/api/core'
+import { open } from '@tauri-apps/plugin-dialog'
+
+/** A failed command gives plain text. Turn it into an Error, so callers can use `err.message`. */
+async function call(command, args) {
+  try {
+    return await invoke(command, args)
+  } catch (reason) {
+    throw reason instanceof Error ? reason : new Error(String(reason))
+  }
+}
+
+/** { installFolder, ready, picturesFolder } */
+export const getSetup = () => call('get_setup')
+/** The Starsector folder if it's in one of the usual places, or null. */
+export const findInstallFolder = () => call('find_install_folder')
+/** Delete the imported game data and build it again from this folder. Resolves to what was imported. */
+export const setInstallFolder = (folder) => call('set_install_folder', { folder })
+/** Ask the player for a folder. Resolves to null if they cancel. */
+export const pickFolder = (startIn) => open({ directory: true, title: 'Choose Your Starsector Folder', defaultPath: startIn ?? undefined })
+/** { ships, fittings, hullmods } */
+export const loadGameData = () => call('load_game_data')
+
+/** The campaigns in the Starsector folder: [{ id, character, level, location, gameDate, saved, modified }] */
+export const listCampaigns = () => call('list_campaigns')
+/** One campaign's star systems. */
+export const readCampaign = (id) => call('read_campaign', { id })
+
+export const listFittings = () => call('list_fittings')
+export const saveFittings = (fittings) => call('save_fittings', { fittings })
+export const deleteFitting = (id) => call('delete_fitting', { id })
+/** The fitting in progress for each ship, by ship id. */
+export const listDrafts = () => call('list_drafts')
+export const saveDraft = (shipId, fit) => call('save_draft', { shipId, fit })

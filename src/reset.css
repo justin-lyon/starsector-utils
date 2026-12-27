@@ -1,0 +1,4 @@
+/* Loaded before Vuetify so its utility classes (mb-4 and so on) still win. */
+@layer reset {
+  h1, h2, h3, p { margin: 0; }
+}
