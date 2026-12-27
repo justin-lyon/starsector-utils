@@ -4,6 +4,7 @@ name = "starsector-utils"
 version = "0.0.0"
 description = "Tools for planning a Starsector campaign"
 authors = ["jlyon"]
+license = "BSD-3-Clause"
 edition = "2024"
 
 [lib]
