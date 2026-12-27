@@ -26,6 +26,8 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tauri = { version = "2", features = ["protocol-asset"] }
 tauri-plugin-dialog = "2"
+tauri-plugin-process = "2"
+tauri-plugin-updater = "2"
 thiserror = "2"
 walkdir = "2"
 zip = { version = "4", default-features = false, features = ["deflate"] }
@@ -36,12 +38,8 @@ tempfile = "3"
 # Reading game files and saves is slow without these, even while developing.
 [profile.dev.package]
 flate2.opt-level = 3
-memchr.opt-level = 3
-miniz_oxide.opt-level = 3
 quick-xml.opt-level = 3
-regex-automata.opt-level = 3
 zip.opt-level = 3
-zlib-rs.opt-level = 3
 
 # Smaller, faster release builds: https://tauri.app/concept/size/#cargo-configuration
 [profile.release]

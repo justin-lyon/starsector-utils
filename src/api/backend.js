@@ -1,6 +1,9 @@
 // Everything the window asks the Rust side to do. The commands themselves are in src-tauri/src/commands.
+import { getVersion } from '@tauri-apps/api/app'
 import { invoke } from '@tauri-apps/api/core'
 import { open } from '@tauri-apps/plugin-dialog'
+import { relaunch } from '@tauri-apps/plugin-process'
+import { check } from '@tauri-apps/plugin-updater'
 
 /** A failed command gives plain text. Turn it into an Error, so callers can use `err.message`. */
 async function call(command, args) {
@@ -43,3 +46,15 @@ export const listFleets = () => call('list_fleets')
 /** Add a fleet, or replace the one with the same id. */
 export const saveFleet = (fleet) => call('save_fleet', { fleet })
 export const deleteFleet = (id) => call('delete_fleet', { id })
+
+// While developing, the app never asks GitHub. Set VITE_PRETEND_UPDATE to a version to see an update offered.
+const pretendVersion = import.meta.env?.VITE_PRETEND_UPDATE
+export const UPDATES_ON = !import.meta.env?.DEV || Boolean(pretendVersion)
+
+/** The newer version of this app on GitHub, or null. Its `downloadAndInstall` does what it says. */
+export async function findUpdate() {
+  if (import.meta.env?.DEV) return pretendVersion ? (await import('../utils/pretendUpdate.js')).pretendUpdate(pretendVersion) : null
+  return check({ timeout: 20000 })
+}
+export const restartApp = () => relaunch()
+export const appVersion = () => getVersion()

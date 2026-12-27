@@ -49,5 +49,12 @@
         "installerIcon": "icons/icon.ico"
       }
     }
+  },
+  "plugins": {
+    "updater": {
+      "endpoints": ["https://github.com/justin-lyon/starsector-utils/releases/latest/download/latest.json"],
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDM0QjJCM0FDQzIxODU0NzcKUldSM1ZCakNyTE95Tk5KNENuYnRWRUtsNzVQVU5BS2xLWm9UclBZVUNSMlQrUUxYdlFuQldtczIK",
+      "requireSignedVersion": true
+    }
   }
 }
