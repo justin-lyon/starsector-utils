@@ -67,3 +67,19 @@ export function sortSaved(list, by) {
   }
   return [...list].sort(order[by])
 }
+
+/** The fittings in a fleet, described and with their `count`. `find` looks up a saved fitting. Ones for unknown ships are left out. */
+export const fleetItems = (fleet, find) =>
+  fleet.fittings.flatMap(({ id, count }) => {
+    const saved = find(id)
+    const item = saved && describeSaved(saved)
+    return item ? [{ ...item, count }] : []
+  })
+
+/** Such as "3 ships · 45 deployment points", for a list from fleetItems. */
+export function fleetSummary(items) {
+  const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
+  const ships = items.reduce((sum, s) => sum + s.count, 0)
+  const points = items.reduce((sum, s) => sum + s.count * (s.ship.stats.deploymentPoints ?? 0), 0)
+  return `${count(ships, 'ship')} · ${count(points, 'deployment point')}`
+}

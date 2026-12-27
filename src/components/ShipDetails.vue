@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { mdiArrowRight, mdiWrenchOutline } from '@mdi/js'
 import { HULL_SIZES, MOUNT_SIZES, MOUNT_TYPES, SHIELDS, formatStat } from '../utils/shipSearch.js'
 import { fittingPath, shipPath } from '../utils/ships.js'
+import FavoriteButton from './FavoriteButton.vue'
 import ShipImage from './ShipImage.vue'
 
 const props = defineProps({
@@ -83,10 +84,13 @@ const builtIn = computed(() => {
     <div class="top">
       <ShipImage :ship="ship" :size="page ? 300 : 180" />
       <div>
-        <h1 v-if="page" class="text-headline-large">{{ ship.name }}</h1>
-        <h2 v-else class="text-headline-small">
-          <router-link :to="shipPath(ship)" class="name">{{ ship.name }}</router-link>
-        </h2>
+        <div class="heading">
+          <h1 v-if="page" class="text-headline-large">{{ ship.name }}</h1>
+          <h2 v-else class="text-headline-small">
+            <router-link :to="shipPath(ship)" class="name">{{ ship.name }}</router-link>
+          </h2>
+          <FavoriteButton :key="ship.id" :ship="ship" />
+        </div>
         <p class="muted mb-3">{{ ship.designation }}</p>
         <div class="chips">
           <v-chip size="small" label variant="tonal" color="primary">{{ HULL_SIZES[ship.size] }}</v-chip>
@@ -161,6 +165,7 @@ const builtIn = computed(() => {
 
 <style scoped>
 .top { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; }
+.heading { display: flex; align-items: center; gap: 6px; }
 .name { color: inherit; text-decoration: none; }
 .name:hover { text-decoration: underline; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }

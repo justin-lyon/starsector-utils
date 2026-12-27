@@ -1,7 +1,5 @@
 <script setup>
-import { APP_NAME, pages } from '../router/index.js'
-
-const tools = pages.filter((page) => page.name !== 'home').sort((a, b) => a.meta.title.localeCompare(b.meta.title))
+import { APP_NAME, tools } from '../router/index.js'
 </script>
 
 <template>

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { needsGame } from './gameData.js'
 import { findShip, ships, withSlugs } from '../src/utils/ships.js'
-import { blankFilters, searchShips, sortShips } from '../src/utils/shipSearch.js'
+import { blankFilters, favoriteFilters, searchShips, sortShips } from '../src/utils/shipSearch.js'
 
 const find = (filters, from = ships) => searchShips(from, { ...blankFilters(), ...filters }).results.map((s) => s.id)
 
@@ -13,6 +13,13 @@ test('filters combine', needsGame, () => {
   assert.ok(fast.includes('afflictor') && !fast.includes('wolf'))
   assert.ok(!find({}).includes('wolf_d') && find({ excludeDamaged: false }).includes('wolf_d'))
   assert.ok(!find({}).includes('ziggurat') && find({ showHidden: true }).includes('ziggurat'))
+})
+
+test('damaged and hidden ships show among favorites', () => {
+  const ship = (id, more) => ({ id, baseId: id, name: id, damaged: false, hidden: false, stats: {}, hullmods: [], mounts: [], ...more })
+  const list = [ship('a', { damaged: true }), ship('b', { hidden: true }), ship('c', { baseId: 'a' })]
+  assert.deepEqual(find(favoriteFilters(), list), ['a', 'b', 'c'])
+  assert.deepEqual(find({}, list), ['c'])
 })
 
 test('a mount can’t be counted twice', () => {

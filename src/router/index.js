@@ -1,5 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { mdiBookmarkMultipleOutline, mdiEarth, mdiHomeOutline, mdiRocketLaunchOutline, mdiWrenchOutline } from '@mdi/js'
+import { mdiBookmarkMultipleOutline, mdiEarth, mdiHexagonMultipleOutline, mdiHomeOutline, mdiRocketLaunchOutline, mdiStarOutline, mdiWrenchOutline } from '@mdi/js'
 import HomeView from '../views/HomeView.vue'
 import { hideItemInfo } from '../composables/useItemInfo.js'
 
@@ -8,6 +8,7 @@ export const APP_NAME = 'Starsector Utils'
 /**
  * Every page in the app. The navigation tray and the Home page are both built
  * from this list, so adding a page here is all it takes to make it appear.
+ * Home comes first. The order of the others doesn't matter.
  */
 export const pages = [
   {
@@ -37,6 +38,16 @@ export const pages = [
     },
   },
   {
+    path: '/favorite-ships',
+    name: 'favorite-ships',
+    component: () => import('../views/FavoriteShipsView.vue'),
+    meta: {
+      title: 'Favorite Ships',
+      icon: mdiStarOutline,
+      description: 'Browse just the ships you’ve starred, with the same filters and details as Ship Search.',
+    },
+  },
+  {
     path: '/fitting-planner',
     name: 'fitting-planner',
     component: () => import('../views/FittingPageView.vue'),
@@ -56,7 +67,23 @@ export const pages = [
       description: 'Browse the fittings you’ve saved, by name, hull or hullmod, and share them as text.',
     },
   },
+  {
+    path: '/fleets',
+    name: 'fleets',
+    component: () => import('../views/FleetsView.vue'),
+    meta: {
+      title: 'Fleets',
+      icon: mdiHexagonMultipleOutline,
+      description: 'Group your saved fittings into fleets, each with its own name and description.',
+    },
+  },
 ]
+
+const [home, ...others] = pages
+/** Every page but Home, in alphabetical order. */
+export const tools = others.sort((a, b) => a.meta.title.localeCompare(b.meta.title))
+/** The same, with Home first. */
+export const trayPages = [home, ...tools]
 
 // Pages reached from another page or the top bar, so they're not in the navigation tray.
 const detailPages = [
@@ -72,6 +99,13 @@ const detailPages = [
     component: () => import('../views/ShipPageView.vue'),
     props: true,
     meta: { title: 'Ship' },
+  },
+  {
+    path: '/fleets/:id',
+    name: 'fleet',
+    component: () => import('../views/FleetPageView.vue'),
+    props: true,
+    meta: { title: 'Fleet' },
   },
   {
     path: '/fitting-planner/:slug',

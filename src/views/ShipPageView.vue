@@ -1,7 +1,8 @@
 <script setup>
-import { computed, onActivated, watch } from 'vue'
+import { computed, onActivated, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import { mdiArrowLeft } from '@mdi/js'
-import { APP_NAME } from '../router/index.js'
+import { APP_NAME, pages } from '../router/index.js'
 import { findShip, ships } from '../utils/ships.js'
 import ShipDetails from '../components/ShipDetails.vue'
 
@@ -15,12 +16,20 @@ const related = computed(() =>
 
 const setTitle = () => (document.title = `${ship.value?.name ?? 'Ship not found'} · ${APP_NAME}`)
 watch(ship, setTitle, { immediate: true })
-onActivated(setTitle)
+
+// Go back to whichever list the ship was opened from.
+const router = useRouter()
+const list = ref(null)
+onActivated(() => {
+  setTitle()
+  const from = router.options.history.state.back === '/favorite-ships' ? 'favorite-ships' : 'ship-search'
+  list.value = pages.find((page) => page.name === from)
+})
 </script>
 
 <template>
   <div class="page">
-    <v-btn to="/ship-search" variant="text" color="primary" class="mb-4 ml-n4" :prepend-icon="mdiArrowLeft">Ship Search</v-btn>
+    <v-btn v-if="list" :to="list.path" variant="text" color="primary" class="mb-4 ml-n4" :prepend-icon="mdiArrowLeft">{{ list.meta.title }}</v-btn>
 
     <ShipDetails v-if="ship" :ship="ship" :related="related" page />
     <div v-else class="empty">

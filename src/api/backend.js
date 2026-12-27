@@ -33,3 +33,13 @@ export const deleteFitting = (id) => call('delete_fitting', { id })
 /** The fitting in progress for each ship, by ship id. */
 export const listDrafts = () => call('list_drafts')
 export const saveDraft = (shipId, fit) => call('save_draft', { shipId, fit })
+
+/** The ids of the player's favorite ships. */
+export const listFavoriteShips = () => call('list_favorite_ships')
+export const setFavoriteShip = (shipId, favorite) => call('set_favorite_ship', { shipId, favorite })
+
+/** Every fleet: [{ id, name, description, fittings }]. `fittings` is [{ id, count }]. */
+export const listFleets = () => call('list_fleets')
+/** Add a fleet, or replace the one with the same id. */
+export const saveFleet = (fleet) => call('save_fleet', { fleet })
+export const deleteFleet = (id) => call('delete_fleet', { id })

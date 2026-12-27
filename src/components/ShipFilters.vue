@@ -2,7 +2,11 @@
 import { mdiClose, mdiPlus } from '@mdi/js'
 import { HULL_SIZES, MOUNT_SIZES, MOUNT_TYPES, ROLES, SHIELDS, STATS } from '../utils/shipSearch.js'
 
-defineProps({ options: Object })
+defineProps({
+  options: Object,
+  // Offer to include ships the game keeps out of its codex.
+  spoilers: Boolean,
+})
 defineEmits(['reset'])
 const filters = defineModel({ type: Object, required: true })
 
@@ -28,7 +32,7 @@ const addStat = () => filters.value.stats.push({ key: key++, stat: 'speed', comp
     <div class="mb-6">
       <v-switch v-model="filters.excludeDamaged" label="Exclude Damaged (D) Ships" />
       <v-switch v-model="filters.excludeVariants" label="Exclude Variants" />
-      <v-switch v-model="filters.showHidden" label="Include Hidden Codex Ships (Spoilers)" />
+      <v-switch v-if="spoilers" v-model="filters.showHidden" label="Include Hidden Codex Ships (Spoilers)" />
     </div>
 
     <div class="head">

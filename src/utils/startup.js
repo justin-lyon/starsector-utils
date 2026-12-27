@@ -1,6 +1,6 @@
 /**
  * What the app reads once, before any page opens: the imported game data and
- * the player's fittings. main.js fills this in before loading the pages, so
+ * the player's fittings, fleets and favorites. main.js fills this in before loading the pages, so
  * they can use it straight away.
  */
 export const startup = {
@@ -15,6 +15,8 @@ export const startup = {
   hullmods: [],
   savedFittings: [],
   drafts: {},
+  favoriteShips: [],
+  fleets: [],
 }
 
 /** Set until the app closes, if the player chose to go on without importing an updated game. */
