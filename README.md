@@ -96,3 +96,7 @@ If the shape of the imported data changes, raise `DATA_VERSION` in `src-tauri/sr
 - Each fitting records the Starsector version it was made for, and shows a warning if you now have a different one. Saving it again marks it as up to date.
 - When the game is updated, the app notices the next time it opens and imports again.
 - An exported fitting is a string that starts with `SSU1.`. The format is in `src/utils/fittingCode.js`.
+
+## License
+
+The code is under the [BSD 3-Clause License](LICENSE). Starsector and its files belong to Fractal Softworks. They aren't part of this project or covered by its license.
