@@ -1,7 +1,7 @@
 <script setup>
 import { computed, nextTick, onActivated, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { mdiAlertOutline, mdiContentCopy, mdiContentSaveOutline, mdiExportVariant, mdiImport } from '@mdi/js'
+import { mdiAlertOutline, mdiContentCopy, mdiContentSaveOutline, mdiExportVariant, mdiImport, mdiPlaylistPlus } from '@mdi/js'
 import { APP_NAME } from '../router/index.js'
 import { findShip, fittingPath, savedPath, shipPath, ships } from '../utils/ships.js'
 import { HULL_SIZES, MOUNT_SIZES, MOUNT_TYPES } from '../utils/shipSearch.js'
@@ -11,6 +11,7 @@ import { vItemInfo } from '../composables/useItemInfo.js'
 import { useSavedFittings } from '../composables/useSavedFittings.js'
 import { startup } from '../utils/startup.js'
 import { DAMAGE_TYPES } from '../utils/itemInfo.js'
+import AddToFleetDialog from '../components/AddToFleetDialog.vue'
 import ExportFittingsDialog from '../components/ExportFittingsDialog.vue'
 import ImportFittingsDialog from '../components/ImportFittingsDialog.vue'
 import NoticeBar from '../components/NoticeBar.vue'
@@ -86,8 +87,25 @@ function onImported({ added, existing, message }) {
 function onSaved(entry) {
   fit.value.name = entry.name
   fit.value.gameVersion = entry.fit.gameVersion
+  if (savingForFleet.value) return chooseFleet(entry)
   notice.value = { text: `Saved “${entry.name}”.`, action: 'View Saved', run: () => router.push('/fittings') }
 }
+
+// Fleets hold saved fittings, so one with changes is saved first.
+const savingForFleet = ref(false)
+const addingToFleet = ref(false)
+const forFleet = ref(null)
+function chooseFleet(entry) {
+  forFleet.value = entry
+  addingToFleet.value = true
+}
+function addToFleet() {
+  if (unchanged.value) return chooseFleet(savedAs.value)
+  savingForFleet.value = true
+  saving.value = true
+}
+watch(saving, (now) => now || (savingForFleet.value = false))
+const onAddedToFleet = ({ fleet, message }) => (notice.value = { text: message, action: 'View Fleet', run: () => router.push(`/fleets/${fleet.id}`) })
 
 const points = computed(() => pointsUsed(ship.value, fit.value))
 const left = computed(() => ship.value.stats.ordnancePoints - points.value.total)
@@ -231,6 +249,7 @@ onActivated(setTitle)
         <div class="actions">
           <v-autocomplete v-if="presets.length" :key="ship.id" :items="presets" label="Load Preset" placeholder="Choose a loadout from the game" persistent-placeholder density="compact" class="preset" @click="selectText" @focusin="selectText" @update:model-value="loadPreset" />
           <v-btn variant="tonal" color="primary" :prepend-icon="mdiContentSaveOutline" @click="saving = true">Save</v-btn>
+          <v-btn variant="text" color="primary" :prepend-icon="mdiPlaylistPlus" @click="addToFleet">Add to Fleet</v-btn>
           <v-btn variant="text" color="primary" :prepend-icon="mdiExportVariant" @click="exporting = true">Export</v-btn>
           <v-btn variant="text" color="primary" :prepend-icon="mdiImport" @click="importing = true">Import</v-btn>
           <v-btn variant="text" color="primary" @click="replaceFit(emptyFit(), 'Cleared the fitting.')">Clear Fitting</v-btn>
@@ -291,7 +310,8 @@ onActivated(setTitle)
       </div>
     </div>
 
-    <SaveFittingDialog v-if="ship" v-model="saving" :ship="ship" :fit="fit" @saved="onSaved" />
+    <SaveFittingDialog v-if="ship" v-model="saving" :ship="ship" :fit="fit" :reason="savingForFleet ? 'Save this fitting first, then choose a fleet for it.' : undefined" @saved="onSaved" />
+    <AddToFleetDialog v-model="addingToFleet" :fitting="forFleet" @added="onAddedToFleet" />
     <ExportFittingsDialog v-if="ship" v-model="exporting" :fittings="[{ name: fit.name || `${ship.name} Fitting`, shipId: ship.id, fit }]" />
     <ImportFittingsDialog v-model="importing" @imported="onImported" />
     <NoticeBar v-model="notice" />

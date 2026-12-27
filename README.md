@@ -4,8 +4,10 @@ A desktop app for planning your Starsector campaign, for Windows, macOS and Linu
 
 - **Planet Search**: choose one of your campaigns, describe the planets you want, and get the star systems that contain all of them.
 - **Ship Search**: filter the game's ships and see their details. Every ship has its own page.
+- **Favorite Ships**: star a ship in Ship Search or on its page, and browse just the ones you've starred.
 - **Fitting Planner**: fit a ship with weapons, fighters and hullmods, and set its vents and capacitors. You can start from one of the game's own loadouts.
 - **Fittings**: browse, search and share the fittings you've saved.
+- **Fleets**: group saved fittings into fleets, each with a name and description, and set how many ships use each one.
 
 Built with [Tauri](https://tauri.app), Rust, Vue 3 and Vuetify.
 
@@ -76,7 +78,7 @@ If the shape of the imported data changes, raise `DATA_VERSION` in `src-tauri/sr
 
 ## Where the app keeps its data
 
-| | Database (settings and fittings) | Imported game data |
+| | Database (settings, fittings, fleets and favorites) | Imported game data |
 | --- | --- | --- |
 | Windows | `%APPDATA%\io.jlyon.starsector-utils` | `%LOCALAPPDATA%\io.jlyon.starsector-utils\game-data` |
 | macOS | `~/Library/Application Support/io.jlyon.starsector-utils` | the same folder, in `game-data` |

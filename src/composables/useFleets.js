@@ -1,0 +1,88 @@
+import { ref } from 'vue'
+import { deleteFleet, saveFleet } from '../api/backend.js'
+import { startup } from '../utils/startup.js'
+
+export const MAX_FLEET_NAME = 60
+export const MAX_FLEET_DESCRIPTION = 500
+export const MAX_COUNT = 99
+
+const sameName = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase()
+const byName = (a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id)
+
+// One list shared by every page, by name: [{ id, name, description, fittings }].
+// `fittings` is [{ id, count }]: a saved fitting's id, and how many ships use it.
+const fleets = ref([...startup.fleets].sort(byName))
+
+/** Store a fleet, then show it. If storing fails this throws, and the list stays as it was. */
+async function store(fleet) {
+  await saveFleet({ ...fleet, fittings: fleet.fittings.map((f) => ({ ...f })) })
+  fleets.value = [...fleets.value.filter((f) => f.id !== fleet.id), fleet].sort(byName)
+  return fleet
+}
+
+export function useFleets() {
+  const find = (id) => fleets.value.find((f) => f.id === id) ?? null
+  const fleetsWith = (fittingId) => fleets.value.filter((f) => f.fittings.some((x) => x.id === fittingId))
+
+  /** Create a fleet, or change the name and description of the one with this id. */
+  async function save({ id, name, description }, fittings = []) {
+    const title = name?.trim()
+    if (!title) throw new Error('Give the fleet a name.')
+    if (fleets.value.some((f) => f.id !== id && sameName(f.name, title))) throw new Error('You already have a fleet with this name.')
+    const fleet = find(id) ?? { id: crypto.randomUUID(), fittings }
+    return store({ ...fleet, name: title, description: description?.trim() ?? '' })
+  }
+
+  async function setCount(id, fittingId, count) {
+    const fleet = find(id)
+    const whole = Math.min(MAX_COUNT, Math.max(1, Math.round(count) || 1))
+    return store({ ...fleet, fittings: fleet.fittings.map((f) => (f.id === fittingId ? { ...f, count: whole } : f)) })
+  }
+  /** Add one ship with this saved fitting. */
+  async function addFitting(id, fittingId) {
+    const fleet = find(id)
+    const entry = fleet.fittings.find((f) => f.id === fittingId)
+    if (entry) return setCount(id, fittingId, entry.count + 1)
+    return store({ ...fleet, fittings: [...fleet.fittings, { id: fittingId, count: 1 }] })
+  }
+
+  /** Where a fitting is in a fleet, for putting it back later. */
+  const placeOf = (fleet, fittingId) => {
+    const position = fleet.fittings.findIndex((f) => f.id === fittingId)
+    return { fleetId: fleet.id, position, entry: fleet.fittings[position] }
+  }
+  async function putBack({ fleetId, position, entry }) {
+    const fleet = find(fleetId)
+    if (!fleet || fleet.fittings.some((f) => f.id === entry.id)) return
+    await store({ ...fleet, fittings: fleet.fittings.toSpliced(position, 0, entry) })
+  }
+  /** Take a fitting out of a fleet. Resolves to a function that puts it back. */
+  async function removeFitting(id, fittingId) {
+    const fleet = find(id)
+    const place = placeOf(fleet, fittingId)
+    await store({ ...fleet, fittings: fleet.fittings.filter((f) => f.id !== fittingId) })
+    return () => putBack(place)
+  }
+
+  /** Delete a fleet, but not its fittings. Resolves to a function that brings it back. */
+  async function remove(id) {
+    const fleet = find(id)
+    await deleteFleet(id)
+    fleets.value = fleets.value.filter((f) => f.id !== id)
+    return () => store(fleet)
+  }
+
+  /**
+   * A saved fitting is being deleted, which the database takes out of its fleets by itself.
+   * Do the same here. Returns a function that puts it back in all of them.
+   */
+  function forgetFitting(fittingId) {
+    const places = fleetsWith(fittingId).map((f) => placeOf(f, fittingId))
+    fleets.value = fleets.value.map((f) => ({ ...f, fittings: f.fittings.filter((x) => x.id !== fittingId) }))
+    return async () => {
+      for (const place of places) await putBack(place)
+    }
+  }
+
+  return { fleets, find, save, addFitting, setCount, removeFitting, remove, forgetFitting }
+}

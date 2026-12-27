@@ -3,7 +3,12 @@ import { computed, ref, watch } from 'vue'
 import { useSavedFittings } from '../composables/useSavedFittings.js'
 import { MAX_NAME } from '../utils/fitting.js'
 
-const props = defineProps({ ship: Object, fit: Object })
+const props = defineProps({
+  ship: Object,
+  fit: Object,
+  // Why it has to be saved, if the player didn't ask to.
+  reason: String,
+})
 const emit = defineEmits(['saved'])
 const open = defineModel({ type: Boolean })
 
@@ -34,6 +39,7 @@ async function submit() {
       <form @submit.prevent="submit">
         <v-card-title>Save {{ ship.name }} Fitting</v-card-title>
         <v-card-text>
+          <p v-if="reason" class="muted mb-4">{{ reason }}</p>
           <v-text-field v-model="name" label="Name" autofocus autocomplete="off" :maxlength="MAX_NAME" :error-messages="error" @update:model-value="error = ''" />
           <p v-if="existing" class="muted text-body-medium mt-3">You already have a {{ ship.name }} fitting called “{{ existing.name }}”. This will replace it.</p>
         </v-card-text>

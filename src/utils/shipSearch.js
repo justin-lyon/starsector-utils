@@ -63,6 +63,9 @@ export const blankFilters = () => ({
   showHidden: false,
 })
 
+/** Every favorite was picked by the player, so none are left out until they ask. */
+export const favoriteFilters = () => ({ ...blankFilters(), excludeDamaged: false, showHidden: true })
+
 /** True when the ship has enough separate mounts for every request at once. */
 function hasMounts(ship, requests) {
   const slots = ship.mounts.flatMap((m) => Array(m.count).fill(m))

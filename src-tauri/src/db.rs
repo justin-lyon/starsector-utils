@@ -1,4 +1,4 @@
-//! The app's database: settings, saved fittings, and the fitting in progress for each ship.
+//! The app's database: settings, saved fittings, the fitting in progress for each ship, favorite ships, and fleets.
 
 use std::{
     collections::BTreeMap,
@@ -13,8 +13,14 @@ use serde::{Deserialize, Serialize};
 use crate::error::Result;
 
 // Add new steps to the end. Never change one that people already have.
-static MIGRATIONS: LazyLock<Migrations> =
-    LazyLock::new(|| Migrations::new(vec![M::up(include_str!("../migrations/001_initial.sql"))]));
+static MIGRATIONS: LazyLock<Migrations> = LazyLock::new(|| {
+    Migrations::new(vec![
+        M::up(include_str!("../migrations/001_initial.sql")),
+        M::up(include_str!("../migrations/002_favorite_ships.sql")),
+        M::up(include_str!("../migrations/003_fleets.sql")),
+        M::up(include_str!("../migrations/004_fleet_counts.sql")),
+    ])
+});
 
 /// What's fitted to a ship. The rules for what fits live in the window's `fitting.js`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -47,6 +53,24 @@ pub struct SavedFitting {
     pub saved_at: i64,
 }
 
+/// A named group of saved fittings.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Fleet {
+    pub id: String,
+    pub name: String,
+    pub description: String,
+    /// In order.
+    pub fittings: Vec<FleetFitting>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct FleetFitting {
+    /// A saved fitting's id.
+    pub id: String,
+    /// How many ships use it.
+    pub count: u32,
+}
+
 pub struct Database(Mutex<Connection>);
 
 impl Database {
@@ -62,6 +86,8 @@ impl Database {
 
     fn prepare(mut connection: Connection) -> Result<Self> {
         MIGRATIONS.to_latest(&mut connection)?;
+        // Deleting a fitting or a fleet relies on this to tidy up `fleet_fittings`.
+        connection.pragma_update(None, "foreign_keys", true)?;
         Ok(Self(Mutex::new(connection)))
     }
 
@@ -157,6 +183,83 @@ impl Database {
         )?;
         Ok(())
     }
+
+    /// The ids of the player's favorite ships.
+    pub fn favorite_ships(&self) -> Result<Vec<String>> {
+        let connection = self.connection();
+        let mut query =
+            connection.prepare("SELECT ship_id FROM favorite_ships ORDER BY ship_id")?;
+        let ids = query.query_map([], |row| row.get(0))?;
+        Ok(ids.collect::<rusqlite::Result<_>>()?)
+    }
+
+    pub fn set_favorite_ship(&self, ship_id: &str, favorite: bool) -> Result<()> {
+        self.connection().execute(
+            if favorite {
+                "INSERT INTO favorite_ships (ship_id) VALUES (?1) ON CONFLICT DO NOTHING"
+            } else {
+                "DELETE FROM favorite_ships WHERE ship_id = ?1"
+            },
+            [ship_id],
+        )?;
+        Ok(())
+    }
+
+    pub fn fleets(&self) -> Result<Vec<Fleet>> {
+        let connection = self.connection();
+        let mut members = connection.prepare(
+            "SELECT fitting_id, count FROM fleet_fittings WHERE fleet_id = ?1 ORDER BY position",
+        )?;
+        let mut query =
+            connection.prepare("SELECT id, name, description FROM fleets ORDER BY rowid")?;
+        let rows = query.query_map([], |row| {
+            let id: String = row.get(0)?;
+            Ok(Fleet {
+                fittings: members
+                    .query_map([&id], |row| {
+                        Ok(FleetFitting {
+                            id: row.get(0)?,
+                            count: row.get(1)?,
+                        })
+                    })?
+                    .collect::<rusqlite::Result<_>>()?,
+                id,
+                name: row.get(1)?,
+                description: row.get(2)?,
+            })
+        })?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
+    /// Add a fleet, or replace the one with the same id, along with what's in it.
+    pub fn save_fleet(&self, fleet: &Fleet) -> Result<()> {
+        let mut connection = self.connection();
+        let transaction = connection.transaction()?;
+        transaction.execute(
+            "INSERT INTO fleets (id, name, description) VALUES (?1, ?2, ?3)
+             ON CONFLICT (id) DO UPDATE SET name = excluded.name, description = excluded.description",
+            [&fleet.id, &fleet.name, &fleet.description],
+        )?;
+        transaction.execute(
+            "DELETE FROM fleet_fittings WHERE fleet_id = ?1",
+            [&fleet.id],
+        )?;
+        for (position, fitting) in fleet.fittings.iter().enumerate() {
+            transaction.execute(
+                "INSERT INTO fleet_fittings (fleet_id, fitting_id, position, count) VALUES (?1, ?2, ?3, ?4)",
+                params![fleet.id, fitting.id, position as i64, fitting.count],
+            )?;
+        }
+        transaction.commit()?;
+        Ok(())
+    }
+
+    /// Delete a fleet. Its fittings stay saved.
+    pub fn delete_fleet(&self, id: &str) -> Result<()> {
+        self.connection()
+            .execute("DELETE FROM fleets WHERE id = ?1", [id])?;
+        Ok(())
+    }
 }
 
 #[cfg(test)]
@@ -216,6 +319,90 @@ mod tests {
         new.fit.game_version = Some("0.98.5a-RC10".into());
         db.save_fittings(std::slice::from_ref(&new)).unwrap();
         assert_eq!(db.fittings().unwrap(), [new]);
+    }
+
+    #[test]
+    fn favorite_ships_are_added_once_and_removed() {
+        let db = database();
+        for ship in ["wolf", "aurora", "wolf"] {
+            db.set_favorite_ship(ship, true).unwrap();
+        }
+        assert_eq!(db.favorite_ships().unwrap(), ["aurora", "wolf"]);
+        db.set_favorite_ship("wolf", false).unwrap();
+        db.set_favorite_ship("never added", false).unwrap();
+        assert_eq!(db.favorite_ships().unwrap(), ["aurora"]);
+    }
+
+    fn fleet(name: &str, fittings: &[&str]) -> Fleet {
+        Fleet {
+            id: "fleet".into(),
+            name: name.into(),
+            description: "For pirates".into(),
+            fittings: fittings
+                .iter()
+                .zip(1..)
+                .map(|(id, count)| FleetFitting {
+                    id: id.to_string(),
+                    count,
+                })
+                .collect(),
+        }
+    }
+
+    #[test]
+    fn fleets_keep_their_fittings_in_order() {
+        let db = database();
+        db.save_fittings(&["1", "2", "3"].map(|id| fitting(id, id, 1)))
+            .unwrap();
+        db.save_fleet(&fleet("First", &["1", "2"])).unwrap();
+        db.save_fleet(&fleet("Renamed", &["3", "1", "2"])).unwrap();
+        // Saving a fitting again, such as after changing it, leaves it in the fleet.
+        db.save_fittings(&[fitting("1", "Changed", 2)]).unwrap();
+        assert_eq!(db.fleets().unwrap(), [fleet("Renamed", &["3", "1", "2"])]);
+
+        db.delete_fitting("2").unwrap();
+        assert_eq!(db.fleets().unwrap(), [fleet("Renamed", &["3", "1"])]);
+        db.delete_fleet("fleet").unwrap();
+        assert!(db.fleets().unwrap().is_empty());
+        assert_eq!(db.fittings().unwrap().len(), 2);
+    }
+
+    #[test]
+    fn a_fleet_that_cannot_be_saved_is_left_as_it_was() {
+        let db = database();
+        db.save_fittings(&[fitting("1", "One", 1)]).unwrap();
+        db.save_fleet(&fleet("Good", &["1"])).unwrap();
+        assert!(db.save_fleet(&fleet("Bad", &["1", "missing"])).is_err());
+        assert_eq!(db.fleets().unwrap(), [fleet("Good", &["1"])]);
+    }
+
+    #[test]
+    fn a_fleet_from_before_counts_has_one_of_each() {
+        let mut connection = Connection::open_in_memory().unwrap();
+        MIGRATIONS.to_version(&mut connection, 3).unwrap();
+        let old = Database(Mutex::new(connection));
+        old.save_fittings(&[fitting("1", "One", 1)]).unwrap();
+        old.connection()
+            .execute_batch(
+                "INSERT INTO fleets VALUES ('fleet', 'Old', 'For pirates');
+                 INSERT INTO fleet_fittings VALUES ('fleet', '1', 0);",
+            )
+            .unwrap();
+
+        let db = Database::prepare(old.0.into_inner().unwrap()).unwrap();
+        assert_eq!(db.fleets().unwrap(), [fleet("Old", &["1"])]);
+    }
+
+    #[test]
+    fn a_database_from_before_favorites_keeps_its_fittings() {
+        let mut connection = Connection::open_in_memory().unwrap();
+        MIGRATIONS.to_version(&mut connection, 1).unwrap();
+        let old = Database(Mutex::new(connection));
+        old.save_fittings(&[fitting("1", "Old", 1)]).unwrap();
+
+        let db = Database::prepare(old.0.into_inner().unwrap()).unwrap();
+        assert_eq!(db.fittings().unwrap(), [fitting("1", "Old", 1)]);
+        assert!(db.favorite_ships().unwrap().is_empty());
     }
 
     #[test]

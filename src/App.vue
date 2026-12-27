@@ -1,7 +1,7 @@
 <script setup>
 import { ref } from 'vue'
 import { mdiCogOutline } from '@mdi/js'
-import { APP_NAME, pages } from './router/index.js'
+import { APP_NAME, trayPages } from './router/index.js'
 import { startup } from './utils/startup.js'
 import ItemInfoHost from './components/ItemInfoHost.vue'
 
@@ -27,7 +27,7 @@ const trayOpen = ref(false)
 
     <v-navigation-drawer v-model="trayOpen" temporary aria-label="Pages">
       <v-list nav color="primary">
-        <v-list-item v-for="page in pages" :key="page.name" :to="page.path" exact rounded="pill" :prepend-icon="page.meta.icon" :title="page.meta.title" />
+        <v-list-item v-for="page in trayPages" :key="page.name" :to="page.path" exact rounded="pill" :prepend-icon="page.meta.icon" :title="page.meta.title" />
       </v-list>
     </v-navigation-drawer>
 
