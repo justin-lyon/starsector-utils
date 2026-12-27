@@ -90,6 +90,7 @@ If the shape of the imported data changes, raise `DATA_VERSION` in `src-tauri/sr
 - Campaigns are read from the `saves` folder in your Starsector folder, and are never changed.
 - **Exclude Colonized Systems** skips every system where someone lives, on a planet or a station. Abandoned stations and hidden pirate or Luddic Path bases don't count.
 - Flux totals and weapon figures are before most hullmod effects and all skill bonuses.
+- **Flux Build-Up** in the Fitting Planner averages each weapon over its whole firing cycle, so real flux arrives in bursts around that figure. It doesn't include damage to the shields.
 - Which hullmods suit which ships is written in game code, so those rules are copied by hand in `src/utils/fitting.js`. Some may be missing.
 - A few hullmod descriptions exist only in game code, so `src-tauri/src/game/hullmods.rs` has its own wording for those. Their numbers still come from the game.
 - Each fitting records the Starsector version it was made for, and shows a warning if you now have a different one. Saving it again marks it as up to date.

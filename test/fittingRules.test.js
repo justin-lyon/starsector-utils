@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { needsGame } from './gameData.js'
-import { addHullmodProblem, cleanFit, emptyFit, fitFromLoadout, fitProblems, fluxStats, hullmodById, loadouts, openBays, pointsUsed, slotAccepts } from '../src/utils/fitting.js'
+import { addHullmodProblem, cleanFit, emptyFit, fitFromLoadout, fitProblems, fluxLimit, fluxStats, hullmodById, loadouts, openBays, pointsUsed, slotAccepts } from '../src/utils/fitting.js'
 import { ships } from '../src/utils/ships.js'
 
 const ship = (id) => ships.find((s) => s.id === id)
@@ -62,4 +62,14 @@ test('fighter bays', needsGame, () => {
 test('a saved fit with stale parts is cleaned up', needsGame, () => {
   const clean = cleanFit(ship('wolf'), { weapons: { 'WS 001': 'gone', nope: 'taclaser' }, wings: ['talon_wing'], hullmods: ['gone', 'heavyarmor'], sMods: ['heavyarmor'], vents: 99, capacitors: 'x' })
   assert.deepEqual(clean, { weapons: {}, wings: [], hullmods: [], sMods: ['heavyarmor'], vents: 10, capacitors: 0, name: '', gameVersion: null })
+})
+
+test('capacitors and vents stop at the ordnance points left', () => {
+  const ship = { size: 'FRIGATE', stats: { ordnancePoints: 12 }, hullmods: [] }
+  const fit = (capacitors, vents) => ({ ...emptyFit(), capacitors, vents })
+  assert.equal(fluxLimit(ship, fit(0, 0), 'vents'), 10)
+  assert.equal(fluxLimit(ship, fit(9, 1), 'vents'), 3)
+  assert.equal(fluxLimit(ship, fit(9, 3), 'vents'), 3)
+  // Already over budget, such as from adding a weapon: it can go down but not up.
+  assert.equal(fluxLimit(ship, fit(9, 8), 'capacitors'), 9)
 })

@@ -84,6 +84,12 @@ export function pointsUsed(ship, fit) {
   return { ...parts, total: parts.weapons + parts.fighters + parts.hullmods + parts.flux }
 }
 
+/** The most capacitors or vents the ship can have with the ordnance points left. Over budget, that's what it has now. */
+export function fluxLimit(ship, fit, key) {
+  const left = Math.floor(ship.stats.ordnancePoints - pointsUsed(ship, fit).total)
+  return Math.min(MAX_FLUX[ship.size], fit[key] + Math.max(0, left))
+}
+
 export const fluxStats = (ship, fit) => ({
   capacity: ship.stats.fluxCapacity + fit.capacitors * FLUX_PER_CAPACITOR,
   dissipation: ship.stats.fluxDissipation + fit.vents * DISSIPATION_PER_VENT,
