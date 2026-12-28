@@ -1,13 +1,26 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { mdiCheck, mdiContentCopy } from '@mdi/js'
-import { encodeFittings } from '../utils/fittingCode.js'
+import { encodeFittings, encodeFleet } from '../utils/fittingCode.js'
 
-// `fittings` is a list of { name, shipId, fit }.
-const props = defineProps({ fittings: { type: Array, default: () => [] } })
+// `fittings` is a list of { name, shipId, fit }. To export a fleet, `fleet` is its { name, description }
+// and each fitting has a `count` too.
+const props = defineProps({
+  fittings: { type: Array, default: () => [] },
+  fleet: { type: Object, default: null },
+})
 const open = defineModel({ type: Boolean })
 
-const code = computed(() => (open.value ? encodeFittings(props.fittings) : ''))
+const code = computed(() => {
+  if (!open.value) return ''
+  const { fleet, fittings } = props
+  return fleet ? encodeFleet({ ...fleet, fittings }) : encodeFittings(fittings)
+})
+const title = computed(() => {
+  if (props.fleet) return props.fleet.name
+  const [first, ...more] = props.fittings
+  return more.length ? `${more.length + 1} Fittings` : first?.name || 'Fitting'
+})
 const copied = ref(false)
 const failed = ref(false)
 const area = ref(null)
@@ -33,21 +46,22 @@ async function copy() {
       rounded="xl"
       class="pa-2"
     >
-      <v-card-title
-        >Export
-        {{
-          fittings.length === 1 ? fittings[0].name || 'Fitting' : `${fittings.length} Fittings`
-        }}</v-card-title
-      >
+      <v-card-title>Export {{ title }}</v-card-title>
       <v-card-text>
         <p class="muted mb-4">
-          Anyone can paste this string into Import Fittings to get
-          {{ fittings.length === 1 ? 'this fitting' : 'these fittings' }}.
+          Anyone can paste this string into Import to get
+          {{
+            fleet
+              ? 'this fleet and its fittings'
+              : fittings.length === 1
+                ? 'this fitting'
+                : 'these fittings'
+          }}.
         </p>
         <v-textarea
           ref="area"
           :model-value="code"
-          label="Fitting String"
+          :label="fleet ? 'Fleet String' : 'Fitting String'"
           variant="outlined"
           color="primary"
           readonly

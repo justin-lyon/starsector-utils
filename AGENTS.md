@@ -60,7 +60,7 @@ The app keeps its data outside the repository:
 - `src-tauri/src/game/hullmods.rs` has its own wording for a few descriptions that the import can't work out.
 - A fitting over its ordnance points is kept as a draft, but it can't be saved, exported, imported or added to a fleet.
 - `scripts/licenses.js` collects the libraries' licenses into `dist/licenses.txt` during `tauri build`, for Settings to show. The dev app doesn't have them.
-- Exported fittings start with `SSU1.`. People share them, so old ones have to keep working. The format is in `src/utils/fittingCode.js`.
+- Exported fittings start with `SSU1.`, and fleets with `SSF1.`. People share them, so old ones have to keep working. The format is in `src/utils/fittingCode.js`.
 
 ## Release
 

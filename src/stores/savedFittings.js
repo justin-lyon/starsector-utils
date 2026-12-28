@@ -48,10 +48,14 @@ export const useSavedFittingsStore = defineStore('savedFittings', () => {
     return entry
   }
 
-  /** Add imported fittings without replacing any. Ones already saved are skipped, and a taken name gets a number. */
+  /**
+   * Add imported fittings without replacing any. Ones already saved are skipped, and a taken name
+   * gets a number. `entries` has the saved fitting for each one given, in order.
+   */
   async function addAll(fittings) {
     const added = []
     const existing = []
+    const entries = []
     for (const { name, shipId, fit } of fittings) {
       const onShip = [...added, ...list.value].filter((s) => s.shipId === shipId)
       const twin = onShip.find(
@@ -59,20 +63,23 @@ export const useSavedFittingsStore = defineStore('savedFittings', () => {
       )
       if (twin) {
         existing.push(twin)
+        entries.push(twin)
         continue
       }
       let free = name
       for (let n = 2; onShip.some((s) => sameName(s.name, free)); n++) free = `${name} (${n})`
-      added.push({
+      const entry = {
         id: newId(),
         name: free,
         shipId,
         fit: { ...plain(fit), name: free },
         savedAt: Date.now(),
-      })
+      }
+      added.push(entry)
+      entries.push(entry)
     }
     if (added.length) await store(added)
-    return { added, existing }
+    return { added, existing, entries }
   }
 
   async function rename(id, name) {

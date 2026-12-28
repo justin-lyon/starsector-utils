@@ -103,8 +103,8 @@ test('deleting a saved fitting takes it out of its fleets until undone', async (
 
 test('totals count every ship', () => {
   const item = (count, deploymentPoints) => ({ count, ship: { stats: { deploymentPoints } } })
-  assert.equal(fleetSummary([item(3, 5), item(1, 40)]), '4 ships · 55 deployment points')
-  assert.equal(fleetSummary([item(1, 1)]), '1 ship · 1 deployment point')
+  assert.equal(fleetSummary([item(3, 5), item(1, 40)]), '4 / 30 ships · 55 deployment points')
+  assert.equal(fleetSummary([item(1, 1)]), '1 / 30 ships · 1 deployment point')
 })
 
 test('nothing changes on screen if it can’t be stored', async () => {
@@ -115,4 +115,18 @@ test('nothing changes on screen if it can’t be stored', async () => {
   await assert.rejects(fleets.remove(id), /disk is full/)
   failing = false
   assert.equal(inside(id), 'a')
+})
+
+test('an imported fleet never replaces one, and isn’t added twice', async () => {
+  await fleets.save({ name: 'Main' }, [one('z')])
+  const shared = {
+    name: 'main',
+    description: 'Shared',
+    fittings: [{ id: 'a', count: 2 }, one('b'), { id: 'a', count: 1 }, { id: 'c', count: 5000 }],
+  }
+  const { fleet, added } = await fleets.addImported(shared)
+  assert.deepEqual([fleet.name, fleet.description, added], ['main (2)', 'Shared', true])
+  assert.equal(inside(fleet.id), 'a×3 b c×99')
+  assert.deepEqual(await fleets.addImported(shared), { fleet: fleets.find(fleet.id), added: false })
+  assert.equal(fleets.list.length, 2)
 })

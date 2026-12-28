@@ -10,7 +10,7 @@ import {
   sameFit,
   weaponById,
 } from '../src/utils/fitting.js'
-import { decodeFittings, encodeFittings } from '../src/utils/fittingCode.js'
+import { decodeString, encodeFittings, encodeFleet } from '../src/utils/fittingCode.js'
 import { firing, itemInfo } from '../src/utils/itemInfo.js'
 import { describeSaved, savedOptions, searchSaved } from '../src/utils/savedSearch.js'
 import { ships } from '../src/utils/ships.js'
@@ -25,7 +25,7 @@ test('every preset survives export and import', needsGame, () => {
   }))
   const code = encodeFittings(list)
   assert.match(code, /^SSU1\.[\w-]+$/)
-  const back = decodeFittings(code)
+  const back = decodeString(code)
   assert.deepEqual([back.fittings.length, back.unknownShips, back.leftOut], [list.length, 0, 0])
   back.fittings.forEach((f, i) => {
     assert.equal(f.name, list[i].name)
@@ -36,14 +36,11 @@ test('every preset survives export and import', needsGame, () => {
 
 test('a string can have line breaks, and bad ones are explained', needsGame, () => {
   const code = encodeFittings([{ name: 'Mine', shipId: 'wolf', fit: { ...emptyFit(), vents: 5 } }])
-  assert.equal(
-    decodeFittings(`  ${code.slice(0, 20)}\n${code.slice(20)}\n`).fittings[0].fit.vents,
-    5,
-  )
-  assert.throws(() => decodeFittings(' '), /Paste/)
-  assert.throws(() => decodeFittings('hello'), /isn’t a fitting string/)
-  assert.throws(() => decodeFittings(code.slice(0, -12)), /damaged or incomplete/)
-  assert.throws(() => decodeFittings('SSU1.!!!'), /damaged or incomplete/)
+  assert.equal(decodeString(`  ${code.slice(0, 20)}\n${code.slice(20)}\n`).fittings[0].fit.vents, 5)
+  assert.throws(() => decodeString(' '), /Paste/)
+  assert.throws(() => decodeString('hello'), /isn’t a string from Starsector Utils/)
+  assert.throws(() => decodeString(code.slice(0, -12)), /damaged or incomplete/)
+  assert.throws(() => decodeString('SSU1.!!!'), /damaged or incomplete/)
 })
 
 test('import copes with unknown ships, unknown items and wrong types', needsGame, () => {
@@ -62,7 +59,7 @@ test('import copes with unknown ships, unknown items and wrong types', needsGame
       },
     },
   ])
-  const { fittings, unknownShips, leftOut } = decodeFittings(code)
+  const { fittings, unknownShips, leftOut } = decodeString(code)
   assert.equal(unknownShips, 1)
   assert.equal(leftOut, 2)
   assert.deepEqual(fittings, [
@@ -74,13 +71,39 @@ test('import copes with unknown ships, unknown items and wrong types', needsGame
   ])
 })
 
+test('a whole fleet survives export and import', needsGame, () => {
+  const wolf = (name, count, changes) => ({
+    name,
+    shipId: 'wolf',
+    fit: { ...emptyFit(), ...changes },
+    count,
+  })
+  const code = encodeFleet({
+    name: 'Zagan Patrol ✦',
+    description: 'Two lines\nof notes',
+    fittings: [wolf('A', 12, { vents: 3 }), wolf('B', 1, { hullmods: ['heavyarmor'] })],
+  })
+  assert.match(code, /^SSF1\.[\w-]+$/)
+  const { fleet, fittings } = decodeString(code)
+  assert.deepEqual(fleet, { name: 'Zagan Patrol ✦', description: 'Two lines\nof notes' })
+  assert.deepEqual(
+    fittings.map((f) => [f.name, f.count, f.fit.vents, f.fit.hullmods]),
+    [
+      ['A', 12, 3, []],
+      ['B', 1, 0, ['heavyarmor']],
+    ],
+  )
+  assert.equal(decodeString(encodeFittings(fittings)).fleet, null)
+  assert.throws(() => decodeString(code.replace('SSF1', 'SSU1')), /damaged/)
+})
+
 test('fittings over budget aren’t imported', needsGame, () => {
   const over = { ...emptyFit(), hullmods: ['safetyoverrides', 'heavyarmor', 'fluxdistributor'] }
   for (const id of ['hardenedshieldemitter', 'targetingunit', 'missleracks', 'fluxcoil'])
     over.hullmods.push(id)
   over.vents = over.capacitors = 10
   const wolf = (name, fit) => ({ name, shipId: 'wolf', fit })
-  const { fittings, overBudget } = decodeFittings(
+  const { fittings, overBudget } = decodeString(
     encodeFittings([wolf('Too much', over), wolf('Fine', emptyFit())]),
   )
   assert.deepEqual([fittings.map((f) => f.name), overBudget], [['Fine'], 1])
@@ -150,7 +173,7 @@ test('a fitting keeps its game version, and an older one is flagged', needsGame,
     vents: 1,
     gameVersion,
   }))
-  const shared = decodeFittings(
+  const shared = decodeString(
     encodeFittings(
       [old, current, unknown].map((fit, i) => ({ name: `F${i}`, shipId: 'wolf', fit })),
     ),

@@ -4,6 +4,7 @@ import {
   fitProblems,
   hullmodById,
   isOtherVersion,
+  limits,
   overBudget,
   pointsUsed,
   weaponById,
@@ -106,10 +107,17 @@ export const fleetItems = (fleet, find) =>
     return item ? [{ ...item, count }] : []
   })
 
-/** Such as "3 ships · 45 deployment points", for a list from fleetItems. */
+export const shipTotal = (items) => items.reduce((sum, s) => sum + s.count, 0)
+/** The names of the fittings over budget, which keep a fleet from being exported. */
+export const overNames = (items) =>
+  items
+    .filter((s) => s.over)
+    .map((s) => `“${s.name}”`)
+    .join(', ')
+
+/** Such as "3 / 30 ships · 45 deployment points", for a list from fleetItems. */
 export function fleetSummary(items) {
   const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
-  const ships = items.reduce((sum, s) => sum + s.count, 0)
   const points = items.reduce((sum, s) => sum + s.count * (s.ship.stats.deploymentPoints ?? 0), 0)
-  return `${count(ships, 'ship')} · ${count(points, 'deployment point')}`
+  return `${shipTotal(items)} / ${limits.fleetShips} ships · ${count(points, 'deployment point')}`
 }

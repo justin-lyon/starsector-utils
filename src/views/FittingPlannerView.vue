@@ -9,7 +9,7 @@ import {
   mdiPlaylistPlus,
 } from '@mdi/js'
 import { APP_NAME } from '../router/index.js'
-import { findShip, fittingPath, savedPath, shipPath, ships } from '../utils/ships.js'
+import { findShip, fittingPath, shipPath, ships } from '../utils/ships.js'
 import { HULL_SIZES } from '../utils/shipSearch.js'
 import {
   cleanFit,
@@ -113,15 +113,6 @@ watch(
   { immediate: true },
 )
 
-function onImported({ added, existing, message }) {
-  const [one, ...more] = [...added, ...existing]
-  const on = ships.find((s) => s.id === one.shipId)
-  notice.value = {
-    text: message,
-    action: more.length ? 'View' : 'Open',
-    run: () => router.push(more.length ? '/fittings' : savedPath(on, one.id)),
-  }
-}
 function onSaved(entry) {
   fit.value.name = entry.name
   fit.value.gameVersion = entry.fit.gameVersion
@@ -419,7 +410,7 @@ onActivated(setTitle)
     />
     <ImportFittingsDialog
       v-model="importing"
-      @imported="onImported"
+      @imported="(result) => (notice = result.notice)"
     />
     <NoticeBar v-model="notice" />
   </div>

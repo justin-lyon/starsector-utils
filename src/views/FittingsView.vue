@@ -242,7 +242,7 @@ async function finishRename() {
 
     <ImportFittingsDialog
       v-model="importing"
-      @imported="({ message }) => (notice = { text: message })"
+      @imported="(result) => (notice = result.fleet ? result.notice : { text: result.notice.text })"
     />
     <ExportFittingsDialog
       v-model="exporting"

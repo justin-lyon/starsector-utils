@@ -1,11 +1,13 @@
 <script setup>
 import { computed, onActivated, ref, watch } from 'vue'
-import { mdiArrowLeft, mdiPencilOutline, mdiPlus } from '@mdi/js'
+import { mdiArrowLeft, mdiExportVariant, mdiPencilOutline, mdiPlus } from '@mdi/js'
 import { APP_NAME } from '../router/index.js'
 import { useFleetsStore } from '../stores/fleets.js'
 import { useSavedFittingsStore } from '../stores/savedFittings.js'
-import { fleetItems, fleetSummary } from '../utils/savedSearch.js'
+import { limits } from '../utils/fitting.js'
+import { fleetItems, fleetSummary, overNames, shipTotal } from '../utils/savedSearch.js'
 import AddFittingsDialog from '../components/AddFittingsDialog.vue'
+import ExportFittingsDialog from '../components/ExportFittingsDialog.vue'
 import FittingCard from '../components/FittingCard.vue'
 import FleetDialog from '../components/FleetDialog.vue'
 import NoticeBar from '../components/NoticeBar.vue'
@@ -18,9 +20,11 @@ const savedFittings = useSavedFittingsStore()
 const notice = ref(null)
 const adding = ref(false)
 const editing = ref(false)
+const exporting = ref(false)
 
 const fleet = computed(() => fleets.find(props.id))
 const items = computed(() => (fleet.value ? fleetItems(fleet.value, savedFittings.find) : []))
+const over = computed(() => overNames(items.value))
 const unknown = computed(() => (fleet.value?.fittings.length ?? 0) - items.value.length)
 
 async function tryTo(action) {
@@ -78,6 +82,19 @@ onActivated(setTitle)
             {{ fleetSummary(items) }}
           </p>
           <p
+            v-if="shipTotal(items) > limits.fleetShips"
+            class="note text-body-medium"
+            role="status"
+          >
+            That’s over the game’s usual limit of {{ limits.fleetShips }} ships.
+          </p>
+          <p
+            v-if="over"
+            class="over text-body-medium"
+          >
+            Can’t be exported while over budget: {{ over }}
+          </p>
+          <p
             v-if="fleet.description"
             class="description mt-2"
           >
@@ -91,6 +108,14 @@ onActivated(setTitle)
             :prepend-icon="mdiPencilOutline"
             @click="editing = true"
             >Edit</v-btn
+          >
+          <v-btn
+            variant="text"
+            color="primary"
+            :prepend-icon="mdiExportVariant"
+            :disabled="!items.length || Boolean(over)"
+            @click="exporting = true"
+            >Export</v-btn
           >
           <v-btn
             variant="tonal"
@@ -150,12 +175,23 @@ onActivated(setTitle)
         :fleet="fleet"
         @saved="setTitle"
       />
+      <ExportFittingsDialog
+        v-model="exporting"
+        :fleet="fleet"
+        :fittings="items"
+      />
     </template>
     <NoticeBar v-model="notice" />
   </div>
 </template>
 
 <style scoped>
+.over {
+  color: rgb(var(--v-theme-error));
+}
+.note {
+  color: rgb(var(--v-theme-secondary));
+}
 .page {
   max-width: 1400px;
   margin: 0 auto;

@@ -1,11 +1,13 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { mdiDeleteOutline, mdiPencilOutline, mdiPlus } from '@mdi/js'
+import { mdiDeleteOutline, mdiExportVariant, mdiImport, mdiPencilOutline, mdiPlus } from '@mdi/js'
 import { useFleetsStore } from '../stores/fleets.js'
 import { useSavedFittingsStore } from '../stores/savedFittings.js'
-import { fleetItems, fleetSummary } from '../utils/savedSearch.js'
+import { fleetItems, fleetSummary, overNames } from '../utils/savedSearch.js'
+import ExportFittingsDialog from '../components/ExportFittingsDialog.vue'
 import FleetDialog from '../components/FleetDialog.vue'
+import ImportFittingsDialog from '../components/ImportFittingsDialog.vue'
 import NoticeBar from '../components/NoticeBar.vue'
 import ShipImage from '../components/ShipImage.vue'
 
@@ -17,8 +19,19 @@ const savedFittings = useSavedFittingsStore()
 const notice = ref(null)
 
 const cards = computed(() =>
-  fleets.list.map((fleet) => ({ ...fleet, items: fleetItems(fleet, savedFittings.find) })),
+  fleets.list.map((fleet) => {
+    const items = fleetItems(fleet, savedFittings.find)
+    return { ...fleet, items, over: overNames(items) }
+  }),
 )
+
+const importing = ref(false)
+const exporting = ref(false)
+const exported = ref(null)
+function openExport(fleet) {
+  exported.value = fleet
+  exporting.value = true
+}
 
 const editing = ref(false)
 const edited = ref(null)
@@ -51,14 +64,25 @@ const removeWithUndo = (fleet) =>
   <div class="page">
     <div class="head">
       <h1 class="text-headline-small">Fleets</h1>
-      <v-btn
+      <div
         v-if="cards.length"
-        variant="tonal"
-        color="primary"
-        :prepend-icon="mdiPlus"
-        @click="edit(null)"
-        >New Fleet</v-btn
+        class="buttons"
       >
+        <v-btn
+          variant="tonal"
+          color="primary"
+          :prepend-icon="mdiImport"
+          @click="importing = true"
+          >Import</v-btn
+        >
+        <v-btn
+          variant="tonal"
+          color="primary"
+          :prepend-icon="mdiPlus"
+          @click="edit(null)"
+          >New Fleet</v-btn
+        >
+      </div>
     </div>
 
     <div
@@ -66,13 +90,23 @@ const removeWithUndo = (fleet) =>
       class="empty"
     >
       <h2 class="text-title-large mb-1">No fleets yet</h2>
-      <p class="muted mb-4">A fleet is a named group of your saved fittings.</p>
+      <p class="muted mb-4">
+        A fleet is a named group of your saved fittings. You can also import one someone shared.
+      </p>
       <v-btn
         variant="tonal"
         color="primary"
         :prepend-icon="mdiPlus"
         @click="edit(null)"
         >New Fleet</v-btn
+      >
+      <v-btn
+        variant="text"
+        color="primary"
+        class="ml-2"
+        :prepend-icon="mdiImport"
+        @click="importing = true"
+        >Import</v-btn
       >
     </div>
 
@@ -91,6 +125,12 @@ const removeWithUndo = (fleet) =>
         >
           <h2 class="text-title-large">{{ fleet.name }}</h2>
           <p class="muted text-body-medium num">{{ fleetSummary(fleet.items) }}</p>
+          <p
+            v-if="fleet.over"
+            class="over text-body-medium"
+          >
+            Can’t be exported while over budget: {{ fleet.over }}
+          </p>
           <p
             v-if="fleet.description"
             class="description text-body-medium"
@@ -141,6 +181,15 @@ const removeWithUndo = (fleet) =>
             @click="edit(fleet)"
           />
           <v-btn
+            :icon="mdiExportVariant"
+            variant="text"
+            size="small"
+            title="Export"
+            :aria-label="`Export ${fleet.name}`"
+            :disabled="!fleet.items.length || Boolean(fleet.over)"
+            @click="openExport(fleet)"
+          />
+          <v-btn
             :icon="mdiDeleteOutline"
             variant="text"
             size="small"
@@ -157,11 +206,28 @@ const removeWithUndo = (fleet) =>
       :fleet="edited"
       @saved="onSaved"
     />
+    <ExportFittingsDialog
+      v-model="exporting"
+      :fleet="exported"
+      :fittings="exported?.items"
+    />
+    <ImportFittingsDialog
+      v-model="importing"
+      @imported="(result) => (notice = result.notice)"
+    />
     <NoticeBar v-model="notice" />
   </div>
 </template>
 
 <style scoped>
+.over {
+  color: rgb(var(--v-theme-error));
+}
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
 .page {
   max-width: 1400px;
   margin: 0 auto;

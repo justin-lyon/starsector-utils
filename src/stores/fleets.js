@@ -9,6 +9,8 @@ export const MAX_COUNT = 99
 const sameName = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase()
 const byName = (a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id)
 
+const wholeCount = (n) => Math.min(MAX_COUNT, Math.max(1, Math.round(n) || 1))
+
 /** The player's fleets, which are named groups of saved fittings. */
 export const useFleetsStore = defineStore('fleets', () => {
   // By name: [{ id, name, description, fittings }].
@@ -40,9 +42,34 @@ export const useFleetsStore = defineStore('fleets', () => {
     return store({ ...fleet, name: title, description: description?.trim() ?? '' })
   }
 
+  /**
+   * Add an imported fleet without replacing any. A taken name gets a number. `fittings` is a list of
+   * { id, count }, where the same fitting can appear twice. Resolves to { fleet, added }, where
+   * `added` is false if the player already has this fleet.
+   */
+  async function addImported({ name, description, fittings }) {
+    const counts = new Map()
+    for (const { id, count } of fittings)
+      counts.set(id, wholeCount((counts.get(id) ?? 0) + wholeCount(count)))
+    const title = name.slice(0, MAX_FLEET_NAME).trim()
+    const about = description.slice(0, MAX_FLEET_DESCRIPTION).trim()
+    const twin = list.value.find(
+      (f) =>
+        (sameName(f.name, title) || f.name.startsWith(`${title} (`)) &&
+        f.description === about &&
+        f.fittings.length === counts.size &&
+        f.fittings.every((x) => counts.get(x.id) === x.count),
+    )
+    if (twin) return { fleet: twin, added: false }
+    let free = title
+    for (let n = 2; list.value.some((f) => sameName(f.name, free)); n++) free = `${title} (${n})`
+    const entries = [...counts].map(([id, count]) => ({ id, count }))
+    return { fleet: await save({ name: free, description: about }, entries), added: true }
+  }
+
   async function setCount(id, fittingId, count) {
     const fleet = find(id)
-    const whole = Math.min(MAX_COUNT, Math.max(1, Math.round(count) || 1))
+    const whole = wholeCount(count)
     return store({
       ...fleet,
       fittings: fleet.fittings.map((f) => (f.id === fittingId ? { ...f, count: whole } : f)),
@@ -97,7 +124,18 @@ export const useFleetsStore = defineStore('fleets', () => {
     }
   }
 
-  return { list, load, find, save, addFitting, setCount, removeFitting, remove, forgetFitting }
+  return {
+    list,
+    load,
+    find,
+    save,
+    addImported,
+    addFitting,
+    setCount,
+    removeFitting,
+    remove,
+    forgetFitting,
+  }
 })
 
 if (import.meta.hot) import.meta.hot.accept(acceptHMRUpdate(useFleetsStore, import.meta.hot))

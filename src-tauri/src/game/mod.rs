@@ -25,7 +25,7 @@ use crate::error::{Error, Result};
 use source::Source;
 
 /// Raise this when the imported files change shape, so older imports get rebuilt.
-const DATA_VERSION: &str = "3";
+const DATA_VERSION: &str = "4";
 const SHIP_TABLE: &str = "data/hulls/ship_data.csv";
 
 /// The folder holding the game's `data` and `graphics`. It's inside the install

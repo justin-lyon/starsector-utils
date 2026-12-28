@@ -12,8 +12,9 @@ export const startup = {
   wings: [],
   loadouts: [],
   hullmods: [],
-  // How many hullmods can be built in, and how many logistics ones can be added.
-  limits: { builtIn: 2, logistics: 2 },
+  // How many hullmods can be built in, how many logistics ones can be added, and how many ships a
+  // fleet can have.
+  limits: { builtIn: 2, logistics: 2, fleetShips: 30 },
 }
 
 /** Set until the app closes, if the player chose to go on without importing an updated game. */

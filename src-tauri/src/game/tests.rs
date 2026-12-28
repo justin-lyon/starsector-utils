@@ -39,7 +39,7 @@ fn made_up_game() -> TempDir {
     write("data/shipsystems/ship_systems.csv", "name,id\n");
     write(
         "data/config/settings.json",
-        "{ \"maxLogisticsHullmods\":4; # a comment\n \"maxPermanentHullmods\":3, }",
+        "{ \"maxLogisticsHullmods\":4; # a comment\n \"maxPermanentHullmods\":3, \"maxShipsInFleet\":40 }",
     );
     write(
         "data/weapons/weapon_data.csv",
@@ -127,7 +127,7 @@ fn imports_a_game() {
     );
     assert_eq!(
         data(&library)["limits"],
-        serde_json::json!({ "builtIn": 3, "logistics": 4 })
+        serde_json::json!({ "builtIn": 3, "logistics": 4, "fleetShips": 40 })
     );
     let warnings = summary.warnings.join("\n");
     for expected in [

@@ -1,12 +1,18 @@
 <script setup>
 import { ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
+import { useFleetsStore } from '../stores/fleets.js'
 import { useSavedFittingsStore } from '../stores/savedFittings.js'
-import { decodeFittings } from '../utils/fittingCode.js'
+import { decodeString } from '../utils/fittingCode.js'
+import { savedPath, ships } from '../utils/ships.js'
 
-// Emits `imported` with { added, existing, message }.
+// Takes a string with fittings or a whole fleet. Emits `imported` with { fleet, notice }, where
+// `fleet` is null for fittings, and `notice` is for NoticeBar.
 const emit = defineEmits(['imported'])
 const open = defineModel({ type: Boolean })
 
+const router = useRouter()
+const fleets = useFleetsStore()
 const savedFittings = useSavedFittingsStore()
 const code = ref('')
 const error = ref('')
@@ -14,9 +20,21 @@ watch(open, (now) => now && (code.value = error.value = ''))
 
 const count = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`
 
+function fittingsText(added, existing) {
+  const [first] = added
+  const [known] = existing
+  return [
+    added.length === 1 ? `Imported “${first.name}”.` : '',
+    added.length > 1 ? `Imported ${added.length} fittings.` : '',
+    existing.length === 1 ? `You already have “${known.name}”.` : '',
+    existing.length > 1 ? `You already have ${existing.length} of them.` : '',
+  ]
+}
+
 async function submit() {
   try {
-    const { fittings, unknownShips, overBudget, leftOut } = decodeFittings(code.value ?? '')
+    const string = decodeString(code.value ?? '')
+    const { fittings, unknownShips, overBudget, leftOut } = string
     if (!fittings.length)
       throw new Error(
         overBudget
@@ -25,25 +43,41 @@ async function submit() {
             ? 'These fittings are for ships that aren’t in your game data.'
             : 'There are no fittings in this string.',
       )
-    const { added, existing } = await savedFittings.addAll(fittings)
-    const message = [
-      added.length === 1
-        ? `Imported “${added[0].name}”.`
-        : added.length
-          ? `Imported ${added.length} fittings.`
-          : '',
-      existing.length === 1
-        ? `You already have “${existing[0].name}”.`
-        : existing.length
-          ? `You already have ${existing.length} of them.`
-          : '',
+    const { added, existing, entries } = await savedFittings.addAll(fittings)
+    const skipped = [
       leftOut
         ? `Left out ${count(leftOut, 'item')} that your game data doesn’t have or that don’t fit.`
         : '',
       overBudget ? `Skipped ${count(overBudget, 'fitting')} over budget.` : '',
       unknownShips ? `Skipped ${count(unknownShips, 'fitting')} for unknown ships.` : '',
     ]
-    emit('imported', { added, existing, message: message.filter(Boolean).join(' ') })
+    const say = (parts) => [...parts, ...skipped].filter(Boolean).join(' ')
+
+    if (string.fleet) {
+      const { fleet, added: isNew } = await fleets.addImported({
+        ...string.fleet,
+        fittings: entries.map(({ id }, i) => ({ id, count: fittings[i].count })),
+      })
+      const text = say([
+        isNew
+          ? `Imported the fleet “${fleet.name}”.`
+          : `You already have the fleet “${fleet.name}”.`,
+        added.length ? `Saved ${count(added.length, 'new fitting')}.` : '',
+      ])
+      const run = () => router.push(`/fleets/${fleet.id}`)
+      emit('imported', { fleet, notice: { text, action: 'View Fleet', run } })
+    } else {
+      const [one, ...more] = [...added, ...existing]
+      const path = more.length
+        ? '/fittings'
+        : savedPath(
+            ships.find((s) => s.id === one.shipId),
+            one.id,
+          )
+      const text = say(fittingsText(added, existing))
+      const action = more.length ? 'View Fittings' : 'Open'
+      emit('imported', { fleet: null, notice: { text, action, run: () => router.push(path) } })
+    }
     open.value = false
   } catch (err) {
     error.value = err.message
@@ -61,16 +95,16 @@ async function submit() {
       class="pa-2"
     >
       <form @submit.prevent="submit">
-        <v-card-title>Import Fittings</v-card-title>
+        <v-card-title>Import</v-card-title>
         <v-card-text>
           <p class="muted mb-4">
-            Paste an exported string. It can hold one fitting or many, and they’re added to your
-            saved fittings.
+            Paste an exported string. It can hold a fitting, several of them, or a whole fleet. Any
+            fittings are added to your saved ones.
           </p>
           <v-textarea
             v-model="code"
-            label="Fitting String"
-            placeholder="SSU1."
+            label="Exported String"
+            placeholder="SSU1. or SSF1."
             variant="outlined"
             color="primary"
             rows="5"
