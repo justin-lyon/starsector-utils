@@ -1,0 +1,7 @@
+# Only the JavaScript, Vue, CSS and HTML.
+dist
+src-tauri
+.github
+.vscode
+*.json
+*.md

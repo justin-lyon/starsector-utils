@@ -94,6 +94,25 @@ fn describe(row: &Row, class: &str, java: &JavaNumbers) -> Option<String> {
     java.evaluate_in(class, written)
 }
 
+/// How many hullmods of each kind a ship can have, and how many ships a fleet can.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Limits {
+    built_in: u64,
+    logistics: u64,
+    fleet_ships: u64,
+}
+
+pub fn limits(source: &Source) -> Limits {
+    // Each falls back to what the game normally uses, in case its settings can't be read.
+    let limit = |name: &str, usual: u64| source.settings[name].as_f64().map_or(usual, |n| n as u64);
+    Limits {
+        built_in: limit("maxPermanentHullmods", 2),
+        logistics: limit("maxLogisticsHullmods", 2),
+        fleet_ships: limit("maxShipsInFleet", 30),
+    }
+}
+
 pub fn build(source: &Source) -> Vec<Hullmod> {
     let java = JavaNumbers::new(&source.classes);
     (source.hullmods.iter())

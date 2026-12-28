@@ -1,5 +1,5 @@
 //! Starsector's relaxed JSON: # comments, trailing commas, bare words such as
-//! [CIVILIAN], and numbers such as .8 are all allowed.
+//! [CIVILIAN], numbers such as .8 and semicolons for commas are all allowed.
 
 use serde_json::{Map, Value};
 
@@ -60,7 +60,7 @@ impl<'a> Parser<'a> {
         let start = self.at;
         while self
             .peek()
-            .is_some_and(|c| !c.is_whitespace() && !",:#[]{}\"".contains(c))
+            .is_some_and(|c| !c.is_whitespace() && !",;:#[]{}\"".contains(c))
         {
             self.next();
         }
@@ -80,7 +80,7 @@ impl<'a> Parser<'a> {
         loop {
             self.skip_space();
             match self.peek() {
-                Some(',') => _ = self.next(),
+                Some(',' | ';') => _ = self.next(),
                 Some(c) if c == close => {
                     self.next();
                     return Ok(());

@@ -31,7 +31,8 @@ fn library(app: &AppHandle) -> Result<Library> {
     ))
 }
 
-#[tauri::command]
+/// It reads from the game's folder, so it's kept off the main thread.
+#[tauri::command(async)]
 pub fn get_setup(app: AppHandle, db: State<Database>) -> Result<Setup> {
     let library = library(&app)?;
     let install_folder = db.setting(INSTALL_FOLDER)?;
@@ -49,7 +50,7 @@ pub fn get_setup(app: AppHandle, db: State<Database>) -> Result<Setup> {
 }
 
 /// Look for Starsector in the places it's usually installed.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn find_install_folder(app: AppHandle) -> Option<PathBuf> {
     game::usual_folders(app.path().home_dir().ok())
         .into_iter()
@@ -71,7 +72,7 @@ pub async fn set_install_folder(app: AppHandle, folder: PathBuf) -> Result<Summa
     Ok(summary)
 }
 
-/// The imported ships, fittings and hullmods, as one JSON object.
+/// The imported ships, fittings, hullmods and limits, as one JSON object.
 #[tauri::command]
 pub async fn load_game_data(app: AppHandle) -> Result<Response> {
     Ok(Response::new(library(&app)?.read()?))

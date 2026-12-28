@@ -60,7 +60,13 @@ export const STAR_TYPES = {
 // accepts every better one.
 export const TIERS = {
   Ore: ['ore_sparse', 'ore_moderate', 'ore_abundant', 'ore_rich', 'ore_ultrarich'],
-  'Rare ore': ['rare_ore_sparse', 'rare_ore_moderate', 'rare_ore_abundant', 'rare_ore_rich', 'rare_ore_ultrarich'],
+  'Rare ore': [
+    'rare_ore_sparse',
+    'rare_ore_moderate',
+    'rare_ore_abundant',
+    'rare_ore_rich',
+    'rare_ore_ultrarich',
+  ],
   Volatiles: ['volatiles_trace', 'volatiles_diffuse', 'volatiles_abundant', 'volatiles_plentiful'],
   Organics: ['organics_trace', 'organics_common', 'organics_abundant', 'organics_plentiful'],
   Farmland: ['farmland_poor', 'farmland_adequate', 'farmland_rich', 'farmland_bountiful'],
@@ -127,27 +133,76 @@ export const CONDITIONS = {
 // Conditions that aren't planet features worth searching: colony state
 // (population, events, politics) and old tags that only repeat the planet type.
 const NOT_SEARCHABLE = new Set([
-  'uninhabitable', 'ice', 'desert', 'arid', 'water', 'jungle', 'terran', 'barren_marginal', 'twilight', 'tundra', 'cryovolcanic',
-  'urbanized_polity', 'industrial_polity', 'rural_polity', 'large_refugee_population', 'vice_demand',
-  'organized_crime', 'frontier', 'shipbreaking_center', 'trade_center', 'abandoned_station', 'cottage_industry',
-  'outpost', 'luddic_majority', 'stealth_minefields', 'regional_capital', 'free_market', 'closed_immigration',
-  'dissident', 'headquarters', 'hydroponics_complex', 'recent_unrest', 'rogue_ai_core', 'ai_core_admin',
-  'pirate_activity', 'hostile_activity', 'piracy_respite', 'established_polity', 'blockaded', 'pather_cells',
-  'shipping_disruption', 'comm_relay', 'nex_faction_condition', 'IndEvo_ressCond',
+  'uninhabitable',
+  'ice',
+  'desert',
+  'arid',
+  'water',
+  'jungle',
+  'terran',
+  'barren_marginal',
+  'twilight',
+  'tundra',
+  'cryovolcanic',
+  'urbanized_polity',
+  'industrial_polity',
+  'rural_polity',
+  'large_refugee_population',
+  'vice_demand',
+  'organized_crime',
+  'frontier',
+  'shipbreaking_center',
+  'trade_center',
+  'abandoned_station',
+  'cottage_industry',
+  'outpost',
+  'luddic_majority',
+  'stealth_minefields',
+  'regional_capital',
+  'free_market',
+  'closed_immigration',
+  'dissident',
+  'headquarters',
+  'hydroponics_complex',
+  'recent_unrest',
+  'rogue_ai_core',
+  'ai_core_admin',
+  'pirate_activity',
+  'hostile_activity',
+  'piracy_respite',
+  'established_polity',
+  'blockaded',
+  'pather_cells',
+  'shipping_disruption',
+  'comm_relay',
+  'nex_faction_condition',
+  'IndEvo_ressCond',
 ])
-export const isPlanetCondition = (id) => !NOT_SEARCHABLE.has(id) && !/^(population_\d+|event_)/.test(id)
+export const isPlanetCondition = (id) =>
+  !NOT_SEARCHABLE.has(id) && !/^(population_\d+|event_)/.test(id)
 
 const FACTIONS = {
-  player: 'You', hegemony: 'Hegemony', independent: 'Independent', persean: 'Persean League',
-  tritachyon: 'Tri-Tachyon', sindrian_diktat: 'Sindrian Diktat', luddic_church: 'Luddic Church',
-  luddic_path: 'Luddic Path', pirates: 'Pirates',
+  player: 'You',
+  hegemony: 'Hegemony',
+  independent: 'Independent',
+  persean: 'Persean League',
+  tritachyon: 'Tri-Tachyon',
+  sindrian_diktat: 'Sindrian Diktat',
+  luddic_church: 'Luddic Church',
+  luddic_path: 'Luddic Path',
+  pirates: 'Pirates',
 }
 
 export function humanize(id) {
-  const words = id.replace(/^IndEvo_/, '').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' ').trim()
+  const words = id
+    .replace(/^IndEvo_/, '')
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replace(/[_-]+/g, ' ')
+    .trim()
   return words.charAt(0).toUpperCase() + words.slice(1)
 }
-export const typeInfo = (id) => PLANET_TYPES[id] ?? STAR_TYPES[id] ?? { name: humanize(id), color: '#a0a4ab' }
+export const typeInfo = (id) =>
+  PLANET_TYPES[id] ?? STAR_TYPES[id] ?? { name: humanize(id), color: '#a0a4ab' }
 export const conditionName = (id) => CONDITIONS[id]?.name ?? humanize(id)
 export const factionName = (id) => FACTIONS[id] ?? humanize(id)
 
@@ -155,5 +210,8 @@ export const factionName = (id) => FACTIONS[id] ?? humanize(id)
 export function hazardOf(conditions) {
   // An orbital solar array cancels Hot and Poor Light.
   const suppressed = conditions.includes('solar_array') ? ['hot', 'poor_light'] : []
-  return conditions.reduce((sum, id) => sum + (suppressed.includes(id) ? 0 : CONDITIONS[id]?.hazard ?? 0), 1)
+  return conditions.reduce(
+    (sum, id) => sum + (suppressed.includes(id) ? 0 : (CONDITIONS[id]?.hazard ?? 0)),
+    1,
+  )
 }

@@ -1,0 +1,14 @@
+# The workflows use exact versions of other people's actions, because releases
+# hand them the update key. Once a year, this opens a pull request with newer ones.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: yearly
+    # A new version has to have been out for a while, in case something is wrong with it.
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]

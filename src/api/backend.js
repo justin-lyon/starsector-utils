@@ -4,12 +4,14 @@ import { invoke } from '@tauri-apps/api/core'
 import { open } from '@tauri-apps/plugin-dialog'
 import { relaunch } from '@tauri-apps/plugin-process'
 import { check } from '@tauri-apps/plugin-updater'
+import { logError } from '../utils/log.js'
 
-/** A failed command gives plain text. Turn it into an Error, so callers can use `err.message`. */
+/** A failed command gives plain text. Log it, and turn it into an Error so callers can use `err.message`. */
 async function call(command, args) {
   try {
     return await invoke(command, args)
   } catch (reason) {
+    logError(`${command} failed`, reason)
     throw reason instanceof Error ? reason : new Error(String(reason))
   }
 }
@@ -21,8 +23,13 @@ export const findInstallFolder = () => call('find_install_folder')
 /** Delete the imported game data and build it again from this folder. Resolves to what was imported. */
 export const setInstallFolder = (folder) => call('set_install_folder', { folder })
 /** Ask the player for a folder. Resolves to null if they cancel. */
-export const pickFolder = (startIn) => open({ directory: true, title: 'Choose Your Starsector Folder', defaultPath: startIn ?? undefined })
-/** { ships, fittings, hullmods } */
+export const pickFolder = (startIn) =>
+  open({
+    directory: true,
+    title: 'Choose Your Starsector Folder',
+    defaultPath: startIn ?? undefined,
+  })
+/** { ships, fittings, hullmods, limits } */
 export const loadGameData = () => call('load_game_data')
 
 /** The campaigns in the Starsector folder: [{ id, character, level, location, gameDate, saved, modified }] */
@@ -53,7 +60,10 @@ export const UPDATES_ON = !import.meta.env?.DEV || Boolean(pretendVersion)
 
 /** The newer version of this app on GitHub, or null. Its `downloadAndInstall` does what it says. */
 export async function findUpdate() {
-  if (import.meta.env?.DEV) return pretendVersion ? (await import('../utils/pretendUpdate.js')).pretendUpdate(pretendVersion) : null
+  if (import.meta.env?.DEV)
+    return pretendVersion
+      ? (await import('../utils/pretendUpdate.js')).pretendUpdate(pretendVersion)
+      : null
   return check({ timeout: 20000 })
 }
 export const restartApp = () => relaunch()

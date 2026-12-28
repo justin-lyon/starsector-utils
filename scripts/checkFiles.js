@@ -22,8 +22,25 @@ const JSON_FILES = new Set([
 ])
 
 // Every other kind of file this project uses. Anything else is refused.
-const FILE_TYPES = new Set(['.css', '.html', '.js', '.lock', '.md', '.rs', '.sql', '.toml', '.vue', '.yml'])
-const FILE_NAMES = new Set(['.gitattributes', '.gitignore', 'LICENSE', 'pre-commit'])
+const FILE_TYPES = new Set([
+  '.css',
+  '.html',
+  '.js',
+  '.lock',
+  '.md',
+  '.rs',
+  '.sql',
+  '.toml',
+  '.vue',
+  '.yml',
+])
+const FILE_NAMES = new Set([
+  '.gitattributes',
+  '.gitignore',
+  '.prettierignore',
+  'LICENSE',
+  'pre-commit',
+])
 
 /** Why a file isn't allowed in the repository, or null if it's fine. */
 export function problemWith(file, bytes = 0) {
@@ -38,7 +55,9 @@ export function problemWith(file, bytes = 0) {
 }
 
 function main() {
-  const files = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' }).split('\0').filter(Boolean)
+  const files = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' })
+    .split('\0')
+    .filter(Boolean)
   const problems = files.flatMap((file) => {
     const problem = problemWith(file, statSync(file, { throwIfNoEntry: false })?.size)
     return problem ? [`  ${file} ${problem}`] : []

@@ -38,6 +38,10 @@ fn made_up_game() -> TempDir {
     );
     write("data/shipsystems/ship_systems.csv", "name,id\n");
     write(
+        "data/config/settings.json",
+        "{ \"maxLogisticsHullmods\":4; # a comment\n \"maxPermanentHullmods\":3, \"maxShipsInFleet\":40 }",
+    );
+    write(
         "data/weapons/weapon_data.csv",
         "name,id,OPs,type,damage/shot,hints,customPrimary,customPrimaryHL\n\
          Popgun,popgun,4,KINETIC,50,PD,Hits %s times.,3 | 4\n\
@@ -120,6 +124,10 @@ fn imports_a_game() {
             summary.pictures
         ),
         (2, 1, 1, 1, 2, 3)
+    );
+    assert_eq!(
+        data(&library)["limits"],
+        serde_json::json!({ "builtIn": 3, "logistics": 4, "fleetShips": 40 })
     );
     let warnings = summary.warnings.join("\n");
     for expected in [

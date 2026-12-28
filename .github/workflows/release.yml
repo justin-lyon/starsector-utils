@@ -1,7 +1,8 @@
 name: Release
 
-# Run this by hand from the Actions tab. It makes a draft release, which nobody
-# else can see until you publish it.
+# Run this by hand from the Actions tab, on main. It makes a draft release, which
+# nobody else can see until you publish it. The tests already passed on the pull
+# request, so they don't run again.
 on:
   workflow_dispatch:
 
@@ -11,20 +12,17 @@ permissions:
 concurrency: release
 
 jobs:
-  test:
-    uses: ./.github/workflows/test.yml
-
   draft:
     name: Create the draft release
-    needs: test
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write
     outputs:
       release: ${{ steps.draft.outputs.release }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: lts/*
           cache: npm

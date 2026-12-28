@@ -81,30 +81,31 @@ pub fn list(install: &Path) -> Result<Vec<Campaign>> {
 /// a list of mods further in repeats some of the names.
 fn summary(xml: &[u8]) -> Campaign {
     let mut campaign = Campaign::default();
-    let mut reader = Reader::from_reader(xml);
+    let xml = String::from_utf8_lossy(xml);
+    let mut reader = Reader::from_str(&xml);
     let mut depth = 0;
-    let mut path: [Vec<u8>; 2] = Default::default();
+    let mut path: [String; 2] = Default::default();
     let mut text = String::new();
     loop {
         match reader.read_event() {
             Ok(Event::Start(tag)) => {
                 depth += 1;
                 if let 2 | 3 = depth {
-                    path[depth - 2] = tag.name().as_ref().to_vec();
+                    path[depth - 2] = tag.name().as_ref().into();
                 }
                 text.clear();
             }
-            Ok(Event::Text(part)) => text.push_str(&String::from_utf8_lossy(&part)),
+            Ok(Event::Text(part)) => text.push_str(&part),
             Ok(Event::GeneralRef(entity)) => text.push_str(&parse::resolve(&entity)),
             Ok(Event::End(_)) => {
                 let value = text.trim();
                 let words = (!value.is_empty()).then(|| value.to_string());
-                match (depth, path[0].as_slice(), path[1].as_slice()) {
-                    (2, b"characterName", _) => campaign.character = words,
-                    (2, b"characterLevel", _) => campaign.level = value.parse().ok(),
-                    (2, b"locDesc", _) => campaign.location = words,
-                    (2, b"saveDate", _) => campaign.saved = words,
-                    (3, b"gameDate", b"timestamp") => campaign.game_date = value.parse().ok(),
+                match (depth, path[0].as_str(), path[1].as_str()) {
+                    (2, "characterName", _) => campaign.character = words,
+                    (2, "characterLevel", _) => campaign.level = value.parse().ok(),
+                    (2, "locDesc", _) => campaign.location = words,
+                    (2, "saveDate", _) => campaign.saved = words,
+                    (3, "gameDate", "timestamp") => campaign.game_date = value.parse().ok(),
                     _ => {}
                 }
                 text.clear();

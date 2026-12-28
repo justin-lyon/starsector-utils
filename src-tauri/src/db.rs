@@ -7,10 +7,10 @@ use std::{
 };
 
 use rusqlite::{Connection, OptionalExtension, params};
-use rusqlite_migration::{M, Migrations};
+use rusqlite_migration::{M, MigrationDefinitionError, Migrations};
 use serde::{Deserialize, Serialize};
 
-use crate::error::Result;
+use crate::error::{Error, Result};
 
 // Add new steps to the end. Never change one that people already have.
 static MIGRATIONS: LazyLock<Migrations> = LazyLock::new(|| {
@@ -85,7 +85,14 @@ impl Database {
     }
 
     fn prepare(mut connection: Connection) -> Result<Self> {
-        MIGRATIONS.to_latest(&mut connection)?;
+        MIGRATIONS
+            .to_latest(&mut connection)
+            .map_err(|error| match error {
+                rusqlite_migration::Error::MigrationDefinition(
+                    MigrationDefinitionError::DatabaseTooFarAhead,
+                ) => Error::NewerDatabase,
+                error => error.into(),
+            })?;
         // Deleting a fitting or a fleet relies on this to tidy up `fleet_fittings`.
         connection.pragma_update(None, "foreign_keys", true)?;
         Ok(Self(Mutex::new(connection)))
@@ -286,6 +293,16 @@ mod tests {
     #[test]
     fn migrations_are_valid() {
         MIGRATIONS.validate().unwrap();
+    }
+
+    #[test]
+    fn a_database_from_a_newer_version_is_left_alone() {
+        let connection = Connection::open_in_memory().unwrap();
+        connection.pragma_update(None, "user_version", 99).unwrap();
+        assert!(matches!(
+            Database::prepare(connection),
+            Err(Error::NewerDatabase)
+        ));
     }
 
     #[test]

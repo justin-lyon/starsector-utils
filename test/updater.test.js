@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { beforeEach, test } from 'node:test'
+import { createPinia, setActivePinia } from 'pinia'
 
 // Stands in for the Rust side, which is what talks to GitHub.
 let answer = null
@@ -21,9 +22,8 @@ globalThis.window = {
     },
   },
 }
-const { useUpdater } = await import('../src/composables/useUpdater.js')
-const updater = useUpdater()
-const { update, status, progress, error, hidden, check, install, hide } = updater
+const { useUpdaterStore } = await import('../src/stores/updater.js')
+let updater
 const newer = { rid: 1, currentVersion: '0.1.0', version: '0.2.0', rawJson: {} }
 console.error = () => {}
 
@@ -31,67 +31,73 @@ beforeEach(() => {
   answer = null
   download = async () => {}
   calls = []
-  update.value = null
-  status.value = null
-  error.value = ''
+  setActivePinia(createPinia())
+  updater = useUpdaterStore()
 })
 
 test('says when there’s nothing newer', async () => {
-  await check()
-  assert.deepEqual([update.value, status.value, error.value], [null, 'current', ''])
+  await updater.check()
+  assert.deepEqual([updater.update, updater.status, updater.error], [null, 'current', ''])
 })
 
 test('offers a newer version, again after Later if asked', async () => {
   answer = newer
-  await check({ quiet: true })
-  assert.equal(update.value.version, '0.2.0')
-  hide()
-  assert.equal(hidden.value, true)
-  await check()
-  assert.equal(hidden.value, false)
+  await updater.check({ quiet: true })
+  assert.equal(updater.update.version, '0.2.0')
+  updater.hide()
+  assert.equal(updater.hidden, true)
+  await updater.check()
+  assert.equal(updater.hidden, false)
 })
 
 test('being offline is only mentioned if the player asked', async () => {
   answer = new Error('no network')
-  await check({ quiet: true })
-  assert.deepEqual([status.value, error.value], [null, ''])
-  await check()
-  assert.match(error.value, /Couldn’t check for updates/)
+  await updater.check({ quiet: true })
+  assert.deepEqual([updater.status, updater.error], [null, ''])
+  await updater.check()
+  assert.match(updater.error, /Couldn’t check for updates/)
 })
 
 test('installs, then restarts', async () => {
   answer = newer
-  await check()
-  await install()
-  assert.deepEqual(calls, ['plugin:updater|check', 'plugin:updater|download_and_install', 'plugin:process|restart'])
+  await updater.check()
+  await updater.install()
+  assert.deepEqual(calls, [
+    'plugin:updater|check',
+    'plugin:updater|download_and_install',
+    'plugin:process|restart',
+  ])
 })
 
 test('a failed download can be tried again', async () => {
   answer = newer
-  await check()
+  await updater.check()
   download = async () => {
     throw 'connection lost'
   }
-  await install()
-  assert.match(error.value, /Couldn’t install the update.*github\.com/)
-  assert.deepEqual([status.value, update.value.version, calls.includes('plugin:process|restart')], [null, '0.2.0', false])
+  await updater.install()
+  assert.match(updater.error, /Couldn’t install the update.*github\.com/)
+  assert.deepEqual(
+    [updater.status, updater.update.version, calls.includes('plugin:process|restart')],
+    [null, '0.2.0', false],
+  )
   download = async () => {}
-  await install()
-  assert.equal(error.value, '')
+  await updater.install()
+  assert.equal(updater.error, '')
   assert.ok(calls.includes('plugin:process|restart'))
 })
 
 test('shows how much has been downloaded', async () => {
   answer = newer
-  await check()
+  await updater.check()
   const seen = []
-  update.value.downloadAndInstall = async (onEvent) => {
+  updater.update.downloadAndInstall = async (onEvent) => {
     onEvent({ event: 'Started', data: { contentLength: 200 } })
     onEvent({ event: 'Progress', data: { chunkLength: 50 } })
-    seen.push([status.value, progress.value])
+    seen.push([updater.status, updater.progress])
     onEvent({ event: 'Finished' })
-    seen.push(status.value)
+    seen.push(updater.status)
   }
-  await install()
+  await updater.install()
   assert.deepEqual(seen, [['downloading', 25], 'installing'])
 })

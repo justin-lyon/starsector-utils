@@ -1,9 +1,12 @@
 <script setup>
 import { ref, watch } from 'vue'
-import { MAX_COUNT } from '../composables/useFleets.js'
+import { MAX_COUNT } from '../stores/fleets.js'
 
 // How many ships in a fleet use a fitting.
-const props = defineProps({ name: String, count: Number })
+const props = defineProps({
+  name: { type: String, required: true },
+  count: { type: Number, required: true },
+})
 const emit = defineEmits(['change'])
 
 // What's in the box, which can be empty while a new number is typed. Left empty, it goes back to the count.
@@ -30,6 +33,12 @@ watch(typed, (n) => n && n !== props.count && emit('change', n))
 </template>
 
 <style scoped>
-.count { flex: none; width: 132px; }
-.count :deep(input) { text-align: center; padding-inline: 4px; }
+.count {
+  flex: none;
+  width: 132px;
+}
+.count :deep(input) {
+  text-align: center;
+  padding-inline: 4px;
+}
 </style>
