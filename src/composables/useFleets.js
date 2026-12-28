@@ -22,13 +22,15 @@ async function store(fleet) {
 
 export function useFleets() {
   const find = (id) => fleets.value.find((f) => f.id === id) ?? null
-  const fleetsWith = (fittingId) => fleets.value.filter((f) => f.fittings.some((x) => x.id === fittingId))
+  const fleetsWith = (fittingId) =>
+    fleets.value.filter((f) => f.fittings.some((x) => x.id === fittingId))
 
   /** Create a fleet, or change the name and description of the one with this id. */
   async function save({ id, name, description }, fittings = []) {
     const title = name?.trim()
     if (!title) throw new Error('Give the fleet a name.')
-    if (fleets.value.some((f) => f.id !== id && sameName(f.name, title))) throw new Error('You already have a fleet with this name.')
+    if (fleets.value.some((f) => f.id !== id && sameName(f.name, title)))
+      throw new Error('You already have a fleet with this name.')
     const fleet = find(id) ?? { id: crypto.randomUUID(), fittings }
     return store({ ...fleet, name: title, description: description?.trim() ?? '' })
   }
@@ -36,7 +38,10 @@ export function useFleets() {
   async function setCount(id, fittingId, count) {
     const fleet = find(id)
     const whole = Math.min(MAX_COUNT, Math.max(1, Math.round(count) || 1))
-    return store({ ...fleet, fittings: fleet.fittings.map((f) => (f.id === fittingId ? { ...f, count: whole } : f)) })
+    return store({
+      ...fleet,
+      fittings: fleet.fittings.map((f) => (f.id === fittingId ? { ...f, count: whole } : f)),
+    })
   }
   /** Add one ship with this saved fitting. */
   async function addFitting(id, fittingId) {
@@ -78,7 +83,10 @@ export function useFleets() {
    */
   function forgetFitting(fittingId) {
     const places = fleetsWith(fittingId).map((f) => placeOf(f, fittingId))
-    fleets.value = fleets.value.map((f) => ({ ...f, fittings: f.fittings.filter((x) => x.id !== fittingId) }))
+    fleets.value = fleets.value.map((f) => ({
+      ...f,
+      fittings: f.fittings.filter((x) => x.id !== fittingId),
+    }))
     return async () => {
       for (const place of places) await putBack(place)
     }

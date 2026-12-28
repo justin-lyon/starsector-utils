@@ -1,5 +1,15 @@
-export const HULL_SIZES = { FRIGATE: 'Frigate', DESTROYER: 'Destroyer', CRUISER: 'Cruiser', CAPITAL_SHIP: 'Capital' }
-export const SHIELDS = { OMNI: 'Omni Shield', FRONT: 'Front Shield', PHASE: 'Phase Cloak', NONE: 'No Shield' }
+export const HULL_SIZES = {
+  FRIGATE: 'Frigate',
+  DESTROYER: 'Destroyer',
+  CRUISER: 'Cruiser',
+  CAPITAL_SHIP: 'Capital',
+}
+export const SHIELDS = {
+  OMNI: 'Omni Shield',
+  FRONT: 'Front Shield',
+  PHASE: 'Phase Cloak',
+  NONE: 'No Shield',
+}
 export const MOUNT_SIZES = { SMALL: 'Small', MEDIUM: 'Medium', LARGE: 'Large' }
 export const MOUNT_TYPES = {
   BALLISTIC: 'Ballistic',
@@ -25,7 +35,10 @@ export const ROLES = {
   civilian: { title: 'Civilian', test: (s) => s.hints.includes('CIVILIAN') },
   freighter: { title: 'Freighter', test: (s) => s.hints.includes('FREIGHTER') },
   tanker: { title: 'Tanker', test: (s) => s.hints.includes('TANKER') },
-  transport: { title: 'Transport or Liner', test: (s) => s.hints.includes('TRANSPORT') || s.hints.includes('LINER') },
+  transport: {
+    title: 'Transport or Liner',
+    test: (s) => s.hints.includes('TRANSPORT') || s.hints.includes('LINER'),
+  },
 }
 
 /** Stats that can be filtered and sorted. */
@@ -64,18 +77,30 @@ export const blankFilters = () => ({
 })
 
 /** Every favorite was picked by the player, so none are left out until they ask. */
-export const favoriteFilters = () => ({ ...blankFilters(), excludeDamaged: false, showHidden: true })
+export const favoriteFilters = () => ({
+  ...blankFilters(),
+  excludeDamaged: false,
+  showHidden: true,
+})
 
 /** True when the ship has enough separate mounts for every request at once. */
 function hasMounts(ship, requests) {
   const slots = ship.mounts.flatMap((m) => Array(m.count).fill(m))
   // Hardest to place first is not enough on its own, so back out of dead ends.
-  const wanted = requests.filter((r) => r.size && r.type).flatMap((r) => Array(r.count || 1).fill(r))
+  const wanted = requests
+    .filter((r) => r.size && r.type)
+    .flatMap((r) => Array(r.count || 1).fill(r))
   const place = (n, used) => {
     if (n === wanted.length) return true
     const tried = new Set()
     return slots.some((slot, i) => {
-      if (used.has(i) || slot.size !== wanted[n].size || !HOLDS[wanted[n].type].includes(slot.type) || tried.has(slot.type)) return false
+      if (
+        used.has(i) ||
+        slot.size !== wanted[n].size ||
+        !HOLDS[wanted[n].type].includes(slot.type) ||
+        tried.has(slot.type)
+      )
+        return false
       tried.add(slot.type)
       return place(n + 1, new Set(used).add(i))
     })
@@ -137,7 +162,9 @@ export function shipOptions(ships) {
   return {
     techs: unique(ships.map((s) => s.tech)),
     systems: unique(ships.flatMap((s) => s.system?.name ?? [])),
-    hullmods: [...mods].map(([value, title]) => ({ value, title })).sort((a, b) => a.title.localeCompare(b.title)),
+    hullmods: [...mods]
+      .map(([value, title]) => ({ value, title }))
+      .sort((a, b) => a.title.localeCompare(b.title)),
   }
 }
 

@@ -125,6 +125,16 @@ fn station_colonies_count_but_abandoned_and_hidden_ones_dont() {
 }
 
 #[test]
+fn a_stray_byte_does_not_stop_a_save_from_opening() {
+    let name = XML.find("Tester").unwrap();
+    let mut xml = XML.as_bytes().to_vec();
+    xml[name] = 0xff;
+    let save = parse::parse(&xml).unwrap();
+    assert_eq!(save.systems.len(), 2);
+    assert_eq!(save.character.as_deref(), Some("\u{fffd}ester A"));
+}
+
+#[test]
 fn explains_saves_it_cannot_read() {
     let parse = |xml: &str| problem(parse::parse(xml.as_bytes()));
     assert!(parse("<html></html>").contains("isn’t a Starsector campaign"));

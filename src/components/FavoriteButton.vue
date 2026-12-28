@@ -4,7 +4,7 @@ import { mdiStar, mdiStarOutline } from '@mdi/js'
 import { useFavoriteShips } from '../composables/useFavoriteShips.js'
 import NoticeBar from './NoticeBar.vue'
 
-const props = defineProps({ ship: Object })
+const props = defineProps({ ship: { type: Object, required: true } })
 
 const { isFavorite, toggle } = useFavoriteShips()
 const on = computed(() => isFavorite(props.ship))
@@ -31,6 +31,9 @@ async function press() {
       :aria-pressed="on"
       @click="press"
     />
-    <NoticeBar v-if="problem" v-model="problem" />
+    <NoticeBar
+      v-if="problem"
+      v-model="problem"
+    />
   </span>
 </template>

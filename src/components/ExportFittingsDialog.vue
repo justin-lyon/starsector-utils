@@ -25,23 +25,69 @@ async function copy() {
 </script>
 
 <template>
-  <v-dialog v-model="open" max-width="560">
-    <v-card rounded="xl" class="pa-2">
-      <v-card-title>Export {{ fittings.length === 1 ? fittings[0].name || 'Fitting' : `${fittings.length} Fittings` }}</v-card-title>
+  <v-dialog
+    v-model="open"
+    max-width="560"
+  >
+    <v-card
+      rounded="xl"
+      class="pa-2"
+    >
+      <v-card-title
+        >Export
+        {{
+          fittings.length === 1 ? fittings[0].name || 'Fitting' : `${fittings.length} Fittings`
+        }}</v-card-title
+      >
       <v-card-text>
-        <p class="muted mb-4">Anyone can paste this string into Import Fittings to get {{ fittings.length === 1 ? 'this fitting' : 'these fittings' }}.</p>
-        <v-textarea ref="area" :model-value="code" label="Fitting String" variant="outlined" color="primary" readonly rows="5" no-resize hide-details class="code" @focus="$event.target.select()" />
-        <p v-if="failed" class="mt-3" role="status">That didn’t copy. The string is selected, so you can copy it from here.</p>
+        <p class="muted mb-4">
+          Anyone can paste this string into Import Fittings to get
+          {{ fittings.length === 1 ? 'this fitting' : 'these fittings' }}.
+        </p>
+        <v-textarea
+          ref="area"
+          :model-value="code"
+          label="Fitting String"
+          variant="outlined"
+          color="primary"
+          readonly
+          rows="5"
+          no-resize
+          hide-details
+          class="code"
+          @focus="$event.target.select()"
+        />
+        <p
+          v-if="failed"
+          class="mt-3"
+          role="status"
+        >
+          That didn’t copy. The string is selected, so you can copy it from here.
+        </p>
       </v-card-text>
       <v-card-actions>
         <v-spacer />
-        <v-btn variant="text" @click="open = false">Close</v-btn>
-        <v-btn variant="tonal" color="primary" :prepend-icon="copied ? mdiCheck : mdiContentCopy" @click="copy">{{ copied ? 'Copied' : 'Copy' }}</v-btn>
+        <v-btn
+          variant="text"
+          @click="open = false"
+          >Close</v-btn
+        >
+        <v-btn
+          variant="tonal"
+          color="primary"
+          :prepend-icon="copied ? mdiCheck : mdiContentCopy"
+          @click="copy"
+          >{{ copied ? 'Copied' : 'Copy' }}</v-btn
+        >
       </v-card-actions>
     </v-card>
   </v-dialog>
 </template>
 
 <style scoped>
-.code :deep(textarea) { font-family: ui-monospace, Consolas, monospace; font-size: 0.8125rem; word-break: break-all; }
+.code :deep(textarea) {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.8125rem;
+  word-break: break-all;
+}
 </style>

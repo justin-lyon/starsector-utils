@@ -2,8 +2,16 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { problemWith } from '../scripts/checkFiles.js'
 
-test('allows the project\'s own files', () => {
-  for (const file of ['src/App.vue', 'src-tauri/src/lib.rs', 'src-tauri/icons/icon.png', 'app-icon.svg', 'package.json', '.gitignore', '.github/workflows/test.yml']) {
+test("allows the project's own files", () => {
+  for (const file of [
+    'src/App.vue',
+    'src-tauri/src/lib.rs',
+    'src-tauri/icons/icon.png',
+    'app-icon.svg',
+    'package.json',
+    '.gitignore',
+    '.github/workflows/test.yml',
+  ]) {
     assert.equal(problemWith(file, 1000), null, file)
   }
 })

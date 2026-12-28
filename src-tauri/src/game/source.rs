@@ -122,7 +122,7 @@ impl Source {
         for i in 0..archive.len() {
             let mut entry = archive.by_index(i)?;
             let Some(name) = entry
-                .name()
+                .name()?
                 .strip_suffix(".java")
                 .and_then(|n| n.rsplit('/').next())
                 .map(String::from)

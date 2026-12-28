@@ -13,7 +13,13 @@ const localData = {
 }
 const folder =
   process.env.STARSECTOR_UTILS_DATA ??
-  path.join(localData[process.platform] ?? process.env.XDG_DATA_HOME ?? path.join(os.homedir(), '.local', 'share'), 'io.jlyon.starsector-utils', 'game-data')
+  path.join(
+    localData[process.platform] ??
+      process.env.XDG_DATA_HOME ??
+      path.join(os.homedir(), '.local', 'share'),
+    'io.jlyon.starsector-utils',
+    'game-data',
+  )
 
 const found = existsSync(path.join(folder, 'ships.json'))
 if (found) {

@@ -18,6 +18,8 @@ For people and coding agents. A Tauri 2 desktop app: Rust for files and storage,
 | `npm run tauri dev` | Runs the app. Close the installed app first: only one copy can be open, and they share a database |
 | `npm run tauri build` | Builds an installer for the system you're on |
 | `npm test` | Tests the front end. Tests that need game data use what the app has imported, and are skipped if there's none |
+| `npm run lint` | Looks for mistakes in the front end with ESLint |
+| `npm run format` | Lays out the front end's code with Prettier |
 | `npm run check:files` | Checks that Git isn't tracking any game files |
 | `npm run tauri icon app-icon.svg` | Makes the icons again |
 
@@ -52,6 +54,7 @@ The app keeps its data outside the repository:
 - If the shape of the imported data changes, raise `DATA_VERSION` in `src-tauri/src/game/mod.rs`, so that the app imports again.
 - Which hullmods suit which ships is written in game code, so `src/utils/fitting.js` has those rules copied by hand. `src-tauri/src/game/hullmods.rs` has its own wording for a few descriptions, for the same reason.
 - Flux figures leave out hullmods and skills. Weapon flux is an average over the whole firing cycle.
+- `scripts/licenses.js` collects the libraries' licenses into `dist/licenses.txt` during `tauri build`, for Settings to show. The dev app doesn't have them.
 - Exported fittings start with `SSU1.`. People share them, so old ones have to keep working. The format is in `src/utils/fittingCode.js`.
 
 ## Release

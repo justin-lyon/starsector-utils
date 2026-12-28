@@ -6,8 +6,13 @@ import { ships } from './ships.js'
 
 const PREFIX = 'SSU1.'
 
-const toBase64 = (bytes) => btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
-const fromBase64 = (text) => Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))
+const toBase64 = (bytes) =>
+  btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(''))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '')
+const fromBase64 = (text) =>
+  Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))
 
 /** `fittings` is a list of { name, shipId, fit }. */
 export function encodeFittings(fittings) {
@@ -26,8 +31,15 @@ export function encodeFittings(fittings) {
 }
 
 const texts = (list) => (Array.isArray(list) ? list.filter((x) => typeof x === 'string') : [])
-const pairs = (map) => (map && typeof map === 'object' && !Array.isArray(map) ? Object.fromEntries(Object.entries(map).filter(([, id]) => typeof id === 'string')) : {})
-const countParts = (fit) => Object.keys(fit.weapons).length + fit.wings.filter(Boolean).length + fit.hullmods.length + fit.sMods.length
+const pairs = (map) =>
+  map && typeof map === 'object' && !Array.isArray(map)
+    ? Object.fromEntries(Object.entries(map).filter(([, id]) => typeof id === 'string'))
+    : {}
+const countParts = (fit) =>
+  Object.keys(fit.weapons).length +
+  fit.wings.filter(Boolean).length +
+  fit.hullmods.length +
+  fit.sMods.length
 
 /**
  * Read an exported string. Throws an error with a message for the player if
@@ -38,7 +50,8 @@ export function decodeFittings(code) {
   // Chat programs and emails often break a long string into lines.
   const text = code.replace(/\s+/g, '')
   if (!text) throw new Error('Paste an exported fitting first.')
-  if (!text.startsWith(PREFIX)) throw new Error('This isn’t a fitting string from Starsector Utils. They start with “SSU1.”')
+  if (!text.startsWith(PREFIX))
+    throw new Error('This isn’t a fitting string from Starsector Utils. They start with “SSU1.”')
   let list
   try {
     list = JSON.parse(strFromU8(inflateSync(fromBase64(text.slice(PREFIX.length)))))

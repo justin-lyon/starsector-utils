@@ -63,7 +63,11 @@ test('installs, then restarts', async () => {
   answer = newer
   await check()
   await install()
-  assert.deepEqual(calls, ['plugin:updater|check', 'plugin:updater|download_and_install', 'plugin:process|restart'])
+  assert.deepEqual(calls, [
+    'plugin:updater|check',
+    'plugin:updater|download_and_install',
+    'plugin:process|restart',
+  ])
 })
 
 test('a failed download can be tried again', async () => {
@@ -74,7 +78,10 @@ test('a failed download can be tried again', async () => {
   }
   await install()
   assert.match(error.value, /Couldn’t install the update.*github\.com/)
-  assert.deepEqual([status.value, update.value.version, calls.includes('plugin:process|restart')], [null, '0.2.0', false])
+  assert.deepEqual(
+    [status.value, update.value.version, calls.includes('plugin:process|restart')],
+    [null, '0.2.0', false],
+  )
   download = async () => {}
   await install()
   assert.equal(error.value, '')

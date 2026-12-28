@@ -1,5 +1,13 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { mdiBookmarkMultipleOutline, mdiEarth, mdiHexagonMultipleOutline, mdiHomeOutline, mdiRocketLaunchOutline, mdiStarOutline, mdiWrenchOutline } from '@mdi/js'
+import {
+  mdiBookmarkMultipleOutline,
+  mdiEarth,
+  mdiHexagonMultipleOutline,
+  mdiHomeOutline,
+  mdiRocketLaunchOutline,
+  mdiStarOutline,
+  mdiWrenchOutline,
+} from '@mdi/js'
 import HomeView from '../views/HomeView.vue'
 import { hideItemInfo } from '../composables/useItemInfo.js'
 
@@ -34,7 +42,8 @@ export const pages = [
     meta: {
       title: 'Ship Search',
       icon: mdiRocketLaunchOutline,
-      description: 'Filter every ship in the game by size, weapons, stats and more, then see its details.',
+      description:
+        'Filter every ship in the game by size, weapons, stats and more, then see its details.',
     },
   },
   {
@@ -44,27 +53,30 @@ export const pages = [
     meta: {
       title: 'Favorite Ships',
       icon: mdiStarOutline,
-      description: 'Browse just the ships you’ve starred, with the same filters and details as Ship Search.',
+      description:
+        'Browse just the ships you’ve starred, with the same filters and details as Ship Search.',
     },
   },
   {
     path: '/fitting-planner',
     name: 'fitting-planner',
-    component: () => import('../views/FittingPageView.vue'),
+    component: () => import('../views/FittingPlannerView.vue'),
     meta: {
       title: 'Fitting Planner',
       icon: mdiWrenchOutline,
-      description: 'Fit a ship with weapons, fighters and hullmods, and set its vents and capacitors.',
+      description:
+        'Fit a ship with weapons, fighters and hullmods, and set its vents and capacitors.',
     },
   },
   {
     path: '/fittings',
     name: 'fittings',
-    component: () => import('../views/SavedFittingsView.vue'),
+    component: () => import('../views/FittingsView.vue'),
     meta: {
       title: 'Fittings',
       icon: mdiBookmarkMultipleOutline,
-      description: 'Browse the fittings you’ve saved, by name, hull or hullmod, and share them as text.',
+      description:
+        'Browse the fittings you’ve saved, by name, hull or hullmod, and share them as text.',
     },
   },
   {
@@ -110,7 +122,7 @@ const detailPages = [
   {
     path: '/fitting-planner/:slug',
     name: 'fitting-planner-ship',
-    component: () => import('../views/FittingPageView.vue'),
+    component: () => import('../views/FittingPlannerView.vue'),
     // ?saved=id opens a saved fitting.
     props: (route) => ({ slug: route.params.slug, savedId: route.query.saved }),
     meta: { title: 'Fitting Planner' },

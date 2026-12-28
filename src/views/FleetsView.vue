@@ -16,7 +16,9 @@ const { fleets, remove } = useFleets()
 const { find } = useSavedFittings()
 const notice = ref(null)
 
-const cards = computed(() => fleets.value.map((fleet) => ({ ...fleet, items: fleetItems(fleet, find) })))
+const cards = computed(() =>
+  fleets.value.map((fleet) => ({ ...fleet, items: fleetItems(fleet, find) })),
+)
 
 const editing = ref(false)
 const edited = ref(null)
@@ -37,7 +39,11 @@ async function tryTo(action) {
 const removeWithUndo = (fleet) =>
   tryTo(async () => {
     const undo = await remove(fleet.id)
-    notice.value = { text: `Deleted “${fleet.name}”. Its fittings are still saved.`, action: 'Undo', run: () => tryTo(undo) }
+    notice.value = {
+      text: `Deleted “${fleet.name}”. Its fittings are still saved.`,
+      action: 'Undo',
+      run: () => tryTo(undo),
+    }
   })
 </script>
 
@@ -45,57 +51,193 @@ const removeWithUndo = (fleet) =>
   <div class="page">
     <div class="head">
       <h1 class="text-headline-small">Fleets</h1>
-      <v-btn v-if="cards.length" variant="tonal" color="primary" :prepend-icon="mdiPlus" @click="edit(null)">New Fleet</v-btn>
+      <v-btn
+        v-if="cards.length"
+        variant="tonal"
+        color="primary"
+        :prepend-icon="mdiPlus"
+        @click="edit(null)"
+        >New Fleet</v-btn
+      >
     </div>
 
-    <div v-if="!cards.length" class="empty">
+    <div
+      v-if="!cards.length"
+      class="empty"
+    >
       <h2 class="text-title-large mb-1">No fleets yet</h2>
       <p class="muted mb-4">A fleet is a named group of your saved fittings.</p>
-      <v-btn variant="tonal" color="primary" :prepend-icon="mdiPlus" @click="edit(null)">New Fleet</v-btn>
+      <v-btn
+        variant="tonal"
+        color="primary"
+        :prepend-icon="mdiPlus"
+        @click="edit(null)"
+        >New Fleet</v-btn
+      >
     </div>
 
-    <ul v-else class="list">
-      <li v-for="fleet in cards" :key="fleet.id" class="card">
-        <router-link :to="`/fleets/${fleet.id}`" class="main">
+    <ul
+      v-else
+      class="list"
+    >
+      <li
+        v-for="fleet in cards"
+        :key="fleet.id"
+        class="card"
+      >
+        <router-link
+          :to="`/fleets/${fleet.id}`"
+          class="main"
+        >
           <h2 class="text-title-large">{{ fleet.name }}</h2>
           <p class="muted text-body-medium num">{{ fleetSummary(fleet.items) }}</p>
-          <p v-if="fleet.description" class="description text-body-medium">{{ fleet.description }}</p>
-          <div v-if="fleet.items.length" class="pictures">
-            <span v-for="item in fleet.items.slice(0, MAX_PICTURES)" :key="item.id" class="picture">
-              <ShipImage :ship="item.ship" :size="48" />
-              <span v-if="item.count > 1" class="text-body-medium num">× {{ item.count }}</span>
+          <p
+            v-if="fleet.description"
+            class="description text-body-medium"
+          >
+            {{ fleet.description }}
+          </p>
+          <div
+            v-if="fleet.items.length"
+            class="pictures"
+          >
+            <span
+              v-for="item in fleet.items.slice(0, MAX_PICTURES)"
+              :key="item.id"
+              class="picture"
+            >
+              <ShipImage
+                :ship="item.ship"
+                :size="48"
+              />
+              <span
+                v-if="item.count > 1"
+                class="text-body-medium num"
+                >× {{ item.count }}</span
+              >
             </span>
-            <span v-if="fleet.items.length > MAX_PICTURES" class="muted text-body-medium num">+ {{ fleet.items.length - MAX_PICTURES }} more</span>
+            <span
+              v-if="fleet.items.length > MAX_PICTURES"
+              class="muted text-body-medium num"
+              >+ {{ fleet.items.length - MAX_PICTURES }} more</span
+            >
           </div>
         </router-link>
         <div class="tools">
-          <v-btn :to="`/fleets/${fleet.id}`" variant="text" color="primary" size="small">Open</v-btn>
+          <v-btn
+            :to="`/fleets/${fleet.id}`"
+            variant="text"
+            color="primary"
+            size="small"
+            >Open</v-btn
+          >
           <v-spacer />
-          <v-btn :icon="mdiPencilOutline" variant="text" size="small" title="Edit" :aria-label="`Edit ${fleet.name}`" @click="edit(fleet)" />
-          <v-btn :icon="mdiDeleteOutline" variant="text" size="small" title="Delete" :aria-label="`Delete ${fleet.name}`" @click="removeWithUndo(fleet)" />
+          <v-btn
+            :icon="mdiPencilOutline"
+            variant="text"
+            size="small"
+            title="Edit"
+            :aria-label="`Edit ${fleet.name}`"
+            @click="edit(fleet)"
+          />
+          <v-btn
+            :icon="mdiDeleteOutline"
+            variant="text"
+            size="small"
+            title="Delete"
+            :aria-label="`Delete ${fleet.name}`"
+            @click="removeWithUndo(fleet)"
+          />
         </div>
       </li>
     </ul>
 
-    <FleetDialog v-model="editing" :fleet="edited" @saved="onSaved" />
+    <FleetDialog
+      v-model="editing"
+      :fleet="edited"
+      @saved="onSaved"
+    />
     <NoticeBar v-model="notice" />
   </div>
 </template>
 
 <style scoped>
-.page { max-width: 1400px; margin: 0 auto; padding: 24px 24px 48px; }
-.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
-.list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 14px; }
-.card { display: flex; flex-direction: column; border: 1px solid rgba(var(--v-theme-surface-variant), 0.6); border-radius: 20px; background: rgb(var(--v-theme-surface)); }
-.main { flex: 1; display: grid; align-content: start; gap: 6px; padding: 16px 16px 8px; border-radius: 20px; color: inherit; text-decoration: none; overflow-wrap: anywhere; }
-.main:hover h2 { text-decoration: underline; }
-.main:focus-visible { outline: 2px solid rgb(var(--v-theme-primary)); outline-offset: -2px; }
-.description { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
-.pictures { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 6px; }
-.picture { display: flex; align-items: center; gap: 6px; }
-.tools { display: flex; align-items: center; padding: 4px 8px 8px; }
-.empty { padding: 12vh 16px; text-align: center; }
+.page {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 24px 24px 48px;
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+  gap: 14px;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid rgba(var(--v-theme-surface-variant), 0.6);
+  border-radius: 20px;
+  background: rgb(var(--v-theme-surface));
+}
+.main {
+  flex: 1;
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 16px 16px 8px;
+  border-radius: 20px;
+  color: inherit;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.main:hover h2 {
+  text-decoration: underline;
+}
+.main:focus-visible {
+  outline: 2px solid rgb(var(--v-theme-primary));
+  outline-offset: -2px;
+}
+.description {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.pictures {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 6px;
+}
+.picture {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tools {
+  display: flex;
+  align-items: center;
+  padding: 4px 8px 8px;
+}
+.empty {
+  padding: 12vh 16px;
+  text-align: center;
+}
 @media (max-width: 960px) {
-  .page { padding: 16px 16px 40px; }
+  .page {
+    padding: 16px 16px 40px;
+  }
 }
 </style>

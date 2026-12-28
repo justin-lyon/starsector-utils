@@ -15,20 +15,29 @@ const plain = (value) => JSON.parse(JSON.stringify(value))
 async function store(entries) {
   await saveFittings(plain(entries))
   const ids = new Set(entries.map((e) => e.id))
-  saved.value = [...entries, ...saved.value.filter((s) => !ids.has(s.id))].sort((a, b) => b.savedAt - a.savedAt)
+  saved.value = [...entries, ...saved.value.filter((s) => !ids.has(s.id))].sort(
+    (a, b) => b.savedAt - a.savedAt,
+  )
 }
 
 export function useSavedFittings() {
   const { forgetFitting } = useFleets()
   const find = (id) => saved.value.find((s) => s.id === id) ?? null
   /** The saved fitting with this name on this ship, if there is one. */
-  const findNamed = (shipId, name) => saved.value.find((s) => s.shipId === shipId && sameName(s.name, name)) ?? null
+  const findNamed = (shipId, name) =>
+    saved.value.find((s) => s.shipId === shipId && sameName(s.name, name)) ?? null
 
   /** Save a fitting for the current version of the game. One with the same ship and name is replaced. */
   async function save({ name, shipId, fit }) {
     const id = findNamed(shipId, name)?.id ?? newId()
     const gameVersion = startup.gameVersion ?? fit.gameVersion
-    const entry = { id, name: name.trim(), shipId, fit: { ...plain(fit), name: name.trim(), gameVersion }, savedAt: Date.now() }
+    const entry = {
+      id,
+      name: name.trim(),
+      shipId,
+      fit: { ...plain(fit), name: name.trim(), gameVersion },
+      savedAt: Date.now(),
+    }
     await store([entry])
     return entry
   }
@@ -39,14 +48,22 @@ export function useSavedFittings() {
     const existing = []
     for (const { name, shipId, fit } of fittings) {
       const onShip = [...added, ...saved.value].filter((s) => s.shipId === shipId)
-      const twin = onShip.find((s) => (sameName(s.name, name) || s.name.startsWith(`${name} (`)) && sameFit(s.fit, fit))
+      const twin = onShip.find(
+        (s) => (sameName(s.name, name) || s.name.startsWith(`${name} (`)) && sameFit(s.fit, fit),
+      )
       if (twin) {
         existing.push(twin)
         continue
       }
       let free = name
       for (let n = 2; onShip.some((s) => sameName(s.name, free)); n++) free = `${name} (${n})`
-      added.push({ id: newId(), name: free, shipId, fit: { ...plain(fit), name: free }, savedAt: Date.now() })
+      added.push({
+        id: newId(),
+        name: free,
+        shipId,
+        fit: { ...plain(fit), name: free },
+        savedAt: Date.now(),
+      })
     }
     if (added.length) await store(added)
     return { added, existing }

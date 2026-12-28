@@ -1,6 +1,13 @@
 // Puts together what the details popover says about a weapon, fighter wing or hullmod.
 import { MOUNT_SIZES, MOUNT_TYPES } from './shipSearch.js'
-import { hullmodById, hullmodCost, hullmodProblem, weaponById, weaponCost, wingById } from './fitting.js'
+import {
+  hullmodById,
+  hullmodCost,
+  hullmodProblem,
+  weaponById,
+  weaponCost,
+  wingById,
+} from './fitting.js'
 
 export const DAMAGE_TYPES = {
   KINETIC: { name: 'Kinetic', effect: '200% vs shields, 50% vs armor' },
@@ -17,7 +24,12 @@ const rows = (list) => list.filter(([, value]) => value != null && value !== '')
 /** Damage and flux worked out from the weapon's firing cycle. Beams give theirs per second already. */
 export function firing(w) {
   const s = w.stats
-  if (w.beam) return { dps: s.damagePerSecond, fluxPerSecond: s.fluxPerSecond, fluxPerDamage: s.damagePerSecond ? s.fluxPerSecond / s.damagePerSecond : null }
+  if (w.beam)
+    return {
+      dps: s.damagePerSecond,
+      fluxPerSecond: s.fluxPerSecond,
+      fluxPerDamage: s.damagePerSecond ? s.fluxPerSecond / s.damagePerSecond : null,
+    }
   const hits = w.warheads?.count ?? 1
   const damage = (w.warheads?.damage ?? s.damagePerShot ?? 0) * hits * w.barrels
   const burst = Math.max(1, s.burstSize ?? 1)
@@ -51,7 +63,10 @@ function weaponInfo(w, { ship, fit }) {
   const type = DAMAGE_TYPES[w.damageType]
   const pulsed = w.beam && s.burstSize > 0
   const cost = ship && fit ? weaponCost(ship, fit, w) : s.ordnancePoints
-  const mount = w.mountType === w.type ? MOUNT_TYPES[w.type] : `${MOUNT_TYPES[w.type]}, fits ${MOUNT_TYPES[w.mountType]} mounts`
+  const mount =
+    w.mountType === w.type
+      ? MOUNT_TYPES[w.type]
+      : `${MOUNT_TYPES[w.type]}, fits ${MOUNT_TYPES[w.mountType]} mounts`
   return {
     title: w.name,
     subtitle: [`${MOUNT_SIZES[w.size]} ${mount}`, w.role, w.tech].filter(Boolean).join(' · '),
@@ -62,19 +77,40 @@ function weaponInfo(w, { ship, fit }) {
       ['Damage Type', f.dps || f.damage ? type?.name : null],
       ['Damage', damageText(w, f)],
       ['EMP Damage', s.emp ? `${whole(s.emp)}${w.beam ? ' / sec' : ''}` : null],
-      [pulsed ? 'Damage While Firing' : 'Damage per Second', !w.hideDps && f.dps ? (pulsed ? `${whole(f.dps)} / sec` : whole(f.dps)) : null],
-      ['Damage per Second, Out of Charges', !w.hideDps && f.sustainedDps ? whole(f.sustainedDps) : null],
+      [
+        pulsed ? 'Damage While Firing' : 'Damage per Second',
+        !w.hideDps && f.dps ? (pulsed ? `${whole(f.dps)} / sec` : whole(f.dps)) : null,
+      ],
+      [
+        'Damage per Second, Out of Charges',
+        !w.hideDps && f.sustainedDps ? whole(f.sustainedDps) : null,
+      ],
       ['Beam Duration', pulsed ? `${short(s.burstSize)} sec` : null],
-      [pulsed ? 'Flux While Firing' : 'Flux per Second', f.fluxPerSecond ? (pulsed ? `${whole(f.fluxPerSecond)} / sec` : whole(f.fluxPerSecond)) : f.dps || f.damage ? 'None' : null],
+      [
+        pulsed ? 'Flux While Firing' : 'Flux per Second',
+        f.fluxPerSecond
+          ? pulsed
+            ? `${whole(f.fluxPerSecond)} / sec`
+            : whole(f.fluxPerSecond)
+          : f.dps || f.damage
+            ? 'None'
+            : null,
+      ],
       ['Flux per Damage', f.fluxPerDamage ? short(f.fluxPerDamage) : null],
-      [w.type === 'BALLISTIC' || w.type === 'MISSILE' ? 'Ammo' : 'Charges', s.ammo ? whole(s.ammo) : null],
+      [
+        w.type === 'BALLISTIC' || w.type === 'MISSILE' ? 'Ammo' : 'Charges',
+        s.ammo ? whole(s.ammo) : null,
+      ],
       ['Reload Rate', s.ammo && s.ammoPerSecond ? `${short(s.ammoPerSecond)} / sec` : null],
       ['Missile Speed', w.speed],
       ['Tracking', w.tracking],
       ['Turn Rate', s.turnRate ? `${whole(s.turnRate)}° / sec` : null],
     ]),
     highlight: (f.dps || f.damage) && type ? type.effect : null,
-    text: [w.pointDefense && 'Point defense: shoots down missiles and fighters.', w.notes].filter(Boolean).join('\n\n') || null,
+    text:
+      [w.pointDefense && 'Point defense: shoots down missiles and fighters.', w.notes]
+        .filter(Boolean)
+        .join('\n\n') || null,
     lore: w.description,
   }
 }
@@ -105,7 +141,9 @@ function hullmodInfo(m, { ship, fit, builtIn, comesWithShip }) {
   const cost = ship && installable && !comesWithShip ? (builtIn ? 0 : hullmodCost(ship, m)) : null
   return {
     title: m.name,
-    subtitle: [m.damage ? 'Damage' : 'Hullmod', m.categories.join(', '), m.tech].filter(Boolean).join(' · '),
+    subtitle: [m.damage ? 'Damage' : 'Hullmod', m.categories.join(', '), m.tech]
+      .filter(Boolean)
+      .join(' · '),
     layers: [m.sprite],
     rows: rows([
       ['Ordnance Points', cost],
@@ -120,7 +158,11 @@ function hullmodInfo(m, { ship, fit, builtIn, comesWithShip }) {
 
 /** Details for the popover, or null for something this game version doesn't have. */
 export function itemInfo(target) {
-  const [lookup, build] = { weapon: [weaponById, weaponInfo], wing: [wingById, wingInfo], hullmod: [hullmodById, hullmodInfo] }[target.kind]
+  const [lookup, build] = {
+    weapon: [weaponById, weaponInfo],
+    wing: [wingById, wingInfo],
+    hullmod: [hullmodById, hullmodInfo],
+  }[target.kind]
   const item = lookup.get(target.id)
   return item ? build(item, target) : null
 }

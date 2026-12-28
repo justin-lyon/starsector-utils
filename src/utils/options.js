@@ -20,13 +20,19 @@ export function searchOptions(systems) {
     if (!ids.some((id) => present.has(id))) continue
     conditions.push({ type: 'subheader', title: group })
     ids.forEach((id, i) => {
-      conditions.push({ title: conditionName(id) + (i < ids.length - 1 ? ' or better' : ''), value: id })
+      conditions.push({
+        title: conditionName(id) + (i < ids.length - 1 ? ' or better' : ''),
+        value: id,
+      })
     })
   }
   const plain = [...present].filter((id) => !tiered.has(id))
   const environment = Object.keys(CONDITIONS).filter((id) => plain.includes(id))
   const modded = plain.filter((id) => !CONDITIONS[id]).sort()
-  for (const [group, ids] of [['Environment', environment], ['Added by mods', modded]]) {
+  for (const [group, ids] of [
+    ['Environment', environment],
+    ['Added by mods', modded],
+  ]) {
     if (!ids.length) continue
     conditions.push({ type: 'subheader', title: group })
     ids.forEach((id) => conditions.push({ title: conditionName(id), value: id }))

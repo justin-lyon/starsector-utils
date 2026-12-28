@@ -20,7 +20,10 @@ const { fleetSummary } = await import('../src/utils/savedSearch.js')
 const fittings = useSavedFittings()
 
 /** "a×2 b" for easy comparing. */
-const inside = (id) => find(id).fittings.map((f) => (f.count > 1 ? `${f.id}×${f.count}` : f.id)).join(' ')
+const inside = (id) =>
+  find(id)
+    .fittings.map((f) => (f.count > 1 ? `${f.id}×${f.count}` : f.id))
+    .join(' ')
 const one = (id) => ({ id, count: 1 })
 
 beforeEach(() => {
@@ -38,7 +41,10 @@ test('a fleet needs a name that isn’t taken', async () => {
   await save({ id: a.id, name: 'main', description: '' })
   assert.deepEqual(find(a.id), { id: a.id, name: 'main', description: '', fittings: [one('x')] })
   await save({ name: 'Alpha' }, [one('x')])
-  assert.deepEqual(fleets.value.map((f) => f.name), ['Alpha', 'main'])
+  assert.deepEqual(
+    fleets.value.map((f) => f.name),
+    ['Alpha', 'main'],
+  )
 })
 
 test('adding a fitting again adds another ship, and counts can be set', async () => {
@@ -59,7 +65,17 @@ test('a removed fitting goes back where it was, with its count', async () => {
   assert.equal(inside(id), 'a c')
   await undo()
   assert.equal(inside(id), 'a b×3 c')
-  assert.deepEqual(calls.at(-1), ['save_fleet', { fleet: { id, name: 'Main', description: '', fittings: [one('a'), { id: 'b', count: 3 }, one('c')] } }])
+  assert.deepEqual(calls.at(-1), [
+    'save_fleet',
+    {
+      fleet: {
+        id,
+        name: 'Main',
+        description: '',
+        fittings: [one('a'), { id: 'b', count: 3 }, one('c')],
+      },
+    },
+  ])
   const restore = await remove(id)
   assert.equal(find(id), null)
   await restore()

@@ -15,7 +15,13 @@ export function campaignList(campaigns) {
       name: c.character ?? c.id,
       savedAt: savedAt(c),
       // The game counts years as cycles.
-      details: [c.level && `Level ${c.level}`, c.gameDate && `Cycle ${new Date(c.gameDate).getUTCFullYear()}`, c.location].filter(Boolean).join(' · '),
+      details: [
+        c.level && `Level ${c.level}`,
+        c.gameDate && `Cycle ${new Date(c.gameDate).getUTCFullYear()}`,
+        c.location,
+      ]
+        .filter(Boolean)
+        .join(' · '),
     }))
     .sort((a, b) => b.savedAt - a.savedAt)
 }

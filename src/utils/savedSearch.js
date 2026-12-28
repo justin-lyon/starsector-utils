@@ -1,5 +1,13 @@
 // Searching, filtering and sorting for the Fittings page.
-import { cleanFit, fitProblems, hullmodById, isOtherVersion, pointsUsed, weaponById, wingById } from './fitting.js'
+import {
+  cleanFit,
+  fitProblems,
+  hullmodById,
+  isOtherVersion,
+  pointsUsed,
+  weaponById,
+  wingById,
+} from './fitting.js'
 import { ships } from './ships.js'
 
 const shipById = new Map(ships.map((s) => [s.id, s]))
@@ -19,8 +27,14 @@ export function describeSaved(saved) {
   const weapons = Object.values(fit.weapons).map((id) => weaponById.get(id))
   const wings = fit.wings.filter(Boolean).map((id) => wingById.get(id))
   // Every hullmod the ship ends up with, including the ones it always has.
-  const hullmodIds = [...new Set([...fit.sMods, ...fit.hullmods, ...ship.hullmods.map((m) => m.id)])]
-  const names = [...weapons, ...wings, ...hullmodIds.map((id) => hullmodById.get(id)).filter(Boolean)].map((x) => x.name)
+  const hullmodIds = [
+    ...new Set([...fit.sMods, ...fit.hullmods, ...ship.hullmods.map((m) => m.id)]),
+  ]
+  const names = [
+    ...weapons,
+    ...wings,
+    ...hullmodIds.map((id) => hullmodById.get(id)).filter(Boolean),
+  ].map((x) => x.name)
   return {
     ...saved,
     ship,
@@ -31,7 +45,9 @@ export function describeSaved(saved) {
     points: pointsUsed(ship, fit).total,
     problems: fitProblems(ship, fit),
     otherVersion: isOtherVersion(fit),
-    text: [saved.name, ship.name, ship.designation, fit.gameVersion ?? '', ...names].join('\n').toLowerCase(),
+    text: [saved.name, ship.name, ship.designation, fit.gameVersion ?? '', ...names]
+      .join('\n')
+      .toLowerCase(),
   }
 }
 
@@ -41,16 +57,28 @@ export const blankSavedFilters = () => ({ text: '', hulls: [], hullmods: [] })
 export function searchSaved(list, { text, hulls, hullmods }) {
   const words = (text ?? '').toLowerCase().split(/\s+/).filter(Boolean)
   return list.filter(
-    (s) => words.every((w) => s.text.includes(w)) && (!hulls.length || hulls.includes(s.shipId)) && hullmods.every((id) => s.hullmodIds.includes(id)),
+    (s) =>
+      words.every((w) => s.text.includes(w)) &&
+      (!hulls.length || hulls.includes(s.shipId)) &&
+      hullmods.every((id) => s.hullmodIds.includes(id)),
   )
 }
 
 /** The hulls and hullmods found in the saved fittings, for the filter lists. */
 export function savedOptions(list) {
-  const options = (entries) => [...new Map(entries)].map(([value, title]) => ({ value, title })).sort((a, b) => a.title.localeCompare(b.title))
+  const options = (entries) =>
+    [...new Map(entries)]
+      .map(([value, title]) => ({ value, title }))
+      .sort((a, b) => a.title.localeCompare(b.title))
   return {
     hulls: options(list.map((s) => [s.shipId, s.ship.name])),
-    hullmods: options(list.flatMap((s) => s.hullmodIds.filter((id) => hullmodById.has(id)).map((id) => [id, hullmodById.get(id).name]))),
+    hullmods: options(
+      list.flatMap((s) =>
+        s.hullmodIds
+          .filter((id) => hullmodById.has(id))
+          .map((id) => [id, hullmodById.get(id).name]),
+      ),
+    ),
   }
 }
 

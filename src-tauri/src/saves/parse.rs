@@ -82,7 +82,7 @@ pub struct Colony {
     pub size: Option<f64>,
 }
 
-type Id = Box<[u8]>;
+type Id = Box<str>;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum Kind {
@@ -150,7 +150,7 @@ const MARKET_VALUES: [&str; 4] = ["surveyLevel", "factionId", "size", "hidden"];
 
 /// A tag that hasn't closed yet.
 struct Open {
-    tag: Box<[u8]>,
+    tag: Box<str>,
     text: String,
     id: Option<Id>,
     /// Index of the object it describes.
@@ -164,13 +164,12 @@ pub fn resolve(entity: &BytesRef) -> String {
     if let Ok(Some(character)) = entity.resolve_char_ref() {
         return character.into();
     }
-    let name: &[u8] = entity;
-    match name {
-        b"amp" => "&",
-        b"lt" => "<",
-        b"gt" => ">",
-        b"quot" => "\"",
-        b"apos" => "'",
+    match &**entity {
+        "amp" => "&",
+        "lt" => "<",
+        "gt" => ">",
+        "quot" => "\"",
+        "apos" => "'",
         _ => "",
     }
     .into()
@@ -199,8 +198,8 @@ struct Collector {
 
 impl Collector {
     fn open(&mut self, element: &BytesStart) -> Result<()> {
-        let tag = element.name().as_ref().to_vec().into_boxed_slice();
-        if self.stack.is_empty() && *tag != *b"CampaignEngine" {
+        let tag: Box<str> = element.name().as_ref().into();
+        if self.stack.is_empty() && *tag != *"CampaignEngine" {
             return Err(Error::Message("This isn’t a Starsector campaign.".into()));
         }
         let mut class = tag.clone();
@@ -209,19 +208,18 @@ impl Collector {
         for attribute in element.attributes().with_checks(false) {
             let attribute = attribute.map_err(|_| damaged())?;
             let text = || {
-                attribute
-                    .unescape_value()
-                    .map(|v| v.into_owned())
-                    .unwrap_or_else(|_| String::from_utf8_lossy(&attribute.value).into_owned())
+                quick_xml::escape::unescape(&attribute.value)
+                    .unwrap_or_else(|_| attribute.value.as_ref().into())
+                    .into_owned()
             };
             match attribute.key.as_ref() {
-                b"cl" => class = attribute.value.as_ref().into(),
-                b"z" => z = Some(Id::from(attribute.value.as_ref())),
-                b"ref" => reference = Some(Id::from(attribute.value.as_ref())),
-                b"bN" => short_name = Some(text()),
-                b"dN" => full_name = Some(text()),
-                b"eBP" => entered = attribute.value.as_ref() == b"true",
-                b"i" => condition = Some(text()),
+                "cl" => class = attribute.value.as_ref().into(),
+                "z" => z = Some(Id::from(attribute.value.as_ref())),
+                "ref" => reference = Some(Id::from(attribute.value.as_ref())),
+                "bN" => short_name = Some(text()),
+                "dN" => full_name = Some(text()),
+                "eBP" => entered = attribute.value.as_ref() == "true",
+                "i" => condition = Some(text()),
                 _ => {}
             }
         }
@@ -230,18 +228,18 @@ impl Collector {
         let mut object = None;
         if let Some(z) = &z {
             let kind = match class.as_ref() {
-                b"Plnt" => Some(Kind::Planet),
-                b"CCEnt" => Some(Kind::Station),
-                b"Sstm" => Some(Kind::System),
-                b"PCMarket" => Some(Kind::PlanetMarket),
-                b"Market" => Some(Kind::Colony),
-                b"Flt" => Some(Kind::Fleet),
-                b"MCon" => {
+                "Plnt" => Some(Kind::Planet),
+                "CCEnt" => Some(Kind::Station),
+                "Sstm" => Some(Kind::System),
+                "PCMarket" => Some(Kind::PlanetMarket),
+                "Market" => Some(Kind::Colony),
+                "Flt" => Some(Kind::Fleet),
+                "MCon" => {
                     self.conditions
                         .insert(z.clone(), condition.unwrap_or_default());
                     None
                 }
-                _ if *tag == *b"con" => Some(Kind::Constellation),
+                _ if *tag == *"con" => Some(Kind::Constellation),
                 _ => None,
             };
             if let Some(kind) = kind {
@@ -263,12 +261,12 @@ impl Collector {
         {
             // Links from the enclosing object to another one.
             match tag.as_ref() {
-                b"cL" => owner.location = id.clone(),
-                b"market" => owner.market = id.clone(),
-                b"con" => owner.constellation = id.clone(),
-                b"l" | b"loc" => owner.point = id.clone(),
-                b"tags" | b"cond" if owner.kind != Kind::Fleet => {
-                    *(if *tag == *b"tags" {
+                "cL" => owner.location = id.clone(),
+                "market" => owner.market = id.clone(),
+                "con" => owner.constellation = id.clone(),
+                "l" | "loc" => owner.point = id.clone(),
+                "tags" | "cond" if owner.kind != Kind::Fleet => {
+                    *(if *tag == *"tags" {
                         &mut owner.tags
                     } else {
                         &mut owner.cond
@@ -281,15 +279,15 @@ impl Collector {
                 _ => {}
             }
         }
-        if *class == *b"MCon"
+        if *class == *"MCon"
             && let [.., market, conditions] = self.stack.as_slice()
-            && *conditions.tag == *b"conditions"
+            && *conditions.tag == *"conditions"
             && let Some(market) = market.object.map(|i| &mut self.objects[i])
             && matches!(market.kind, Kind::Colony | Kind::PlanetMarket)
         {
             market.conditions.extend(id.clone());
         }
-        if self.stack.len() == 1 && *tag == *b"playerFleet" {
+        if self.stack.len() == 1 && *tag == *"playerFleet" {
             self.player_fleet = id;
         }
         self.stack.push(Open {
@@ -310,13 +308,13 @@ impl Collector {
             self.finished = true;
             return;
         };
-        if *tag == *b"st" {
+        if *tag == *"st" {
             if let (true, Some(list)) = (parent.is_list, &parent.id) {
                 self.lists.entry(list.clone()).or_default().push(text);
             }
             return;
         }
-        if *tag == *b"name" && *parent.tag == *b"characterData" && self.stack.len() == 2 {
+        if *tag == *"name" && *parent.tag == *"characterData" && self.stack.len() == 2 {
             self.character = Some(text.clone());
         }
         let grandparent = self
@@ -326,7 +324,7 @@ impl Collector {
             .nth(1)
             .and_then(|open| open.object)
             .map(|i| &self.objects[i]);
-        if *tag == *b"nameWithRomanSuffixIfAny"
+        if *tag == *"nameWithRomanSuffixIfAny"
             && let Some(constellation) = grandparent.filter(|o| o.kind == Kind::Constellation)
         {
             self.constellations
@@ -338,7 +336,7 @@ impl Collector {
                 Kind::Colony | Kind::PlanetMarket => &MARKET_VALUES,
                 _ => &[],
             };
-            if let Some(key) = wanted.iter().find(|key| key.as_bytes() == &*tag) {
+            if let Some(key) = wanted.iter().find(|key| **key == &*tag) {
                 owner.values.insert(key, text.clone());
             }
         }
@@ -389,7 +387,7 @@ impl Collector {
             let has = |tag: &str| self.list(&system.tags).iter().any(|t| t == tag);
             index.insert(&system.id, systems.len());
             systems.push(System {
-                id: String::from_utf8_lossy(&system.id).into_owned(),
+                id: system.id.to_string(),
                 name: system.name.clone(),
                 constellation: system
                     .constellation
@@ -449,7 +447,7 @@ impl Collector {
                 .filter(|level| !level.is_empty());
             system.colonized |= colony.is_some();
             system.planets.push(Planet {
-                id: String::from_utf8_lossy(&planet.id).into_owned(),
+                id: planet.id.to_string(),
                 name,
                 kind,
                 conditions,
@@ -503,7 +501,9 @@ impl Collector {
 }
 
 pub fn parse(xml: &[u8]) -> Result<Save> {
-    let mut reader = Reader::from_reader(xml);
+    // A stray byte, such as in a name, shouldn't stop the rest from being read.
+    let xml = String::from_utf8_lossy(xml);
+    let mut reader = Reader::from_str(&xml);
     reader.config_mut().expand_empty_elements = true;
     let mut collector = Collector::default();
     loop {
@@ -520,12 +520,12 @@ pub fn parse(xml: &[u8]) -> Result<Save> {
             Event::End(_) => collector.close(),
             Event::Text(part) => {
                 if let Some(open) = collector.stack.last_mut() {
-                    open.text.push_str(&String::from_utf8_lossy(&part));
+                    open.text.push_str(&part);
                 }
             }
             Event::CData(part) => {
                 if let Some(open) = collector.stack.last_mut() {
-                    open.text.push_str(&String::from_utf8_lossy(&part));
+                    open.text.push_str(&part);
                 }
             }
             Event::GeneralRef(entity) => {

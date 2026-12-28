@@ -27,7 +27,8 @@ export function useUpdater() {
     } catch (err) {
       logError('Couldn’t check for updates', err)
       status.value = null
-      if (!quiet) error.value = 'Couldn’t check for updates. Make sure you’re online, then try again.'
+      if (!quiet)
+        error.value = 'Couldn’t check for updates. Make sure you’re online, then try again.'
     }
   }
 

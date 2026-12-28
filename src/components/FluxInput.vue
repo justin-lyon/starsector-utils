@@ -3,13 +3,13 @@ import { nextTick, ref, watch } from 'vue'
 
 // Sets capacitors or vents, with a slider and a box to type in.
 const props = defineProps({
-  label: String,
+  label: { type: String, required: true },
   // The most this size of ship can hold.
-  max: Number,
+  max: { type: Number, required: true },
   // The most it can have right now, with the ordnance points left.
-  limit: Number,
+  limit: { type: Number, required: true },
 })
-const value = defineModel({ type: Number })
+const value = defineModel({ type: Number, required: true })
 
 // What's in the box, which can be empty while a new number is typed.
 const typed = ref(value.value)
@@ -32,12 +32,38 @@ function type(text) {
 
 <template>
   <div class="flux">
-    <v-slider :model-value="value" :label="label" :max="max" step="1" color="primary" density="compact" hide-details @update:model-value="set" />
-    <v-text-field :model-value="typed" type="number" min="0" :max="limit" density="compact" :aria-label="`${label}, 0 to ${limit}`" @update:model-value="type" @blur="typed = value" />
+    <v-slider
+      :model-value="value"
+      :label="label"
+      :max="max"
+      step="1"
+      color="primary"
+      density="compact"
+      hide-details
+      @update:model-value="set"
+    />
+    <v-text-field
+      :model-value="typed"
+      type="number"
+      min="0"
+      :max="limit"
+      density="compact"
+      :aria-label="`${label}, 0 to ${limit}`"
+      @update:model-value="type"
+      @blur="typed = value"
+    />
   </div>
 </template>
 
 <style scoped>
-.flux { display: grid; grid-template-columns: 1fr 84px; gap: 14px; align-items: center; margin-bottom: 8px; }
-.flux :deep(.v-label) { min-width: 84px; }
+.flux {
+  display: grid;
+  grid-template-columns: 1fr 84px;
+  gap: 14px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.flux :deep(.v-label) {
+  min-width: 84px;
+}
 </style>

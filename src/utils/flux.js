@@ -35,7 +35,10 @@ export function timeToFull(capacity, net, sources) {
   let level = 0
   let time = 0
   const limited = sources.filter((s) => s.lasts < Infinity).sort((a, b) => a.lasts - b.lasts)
-  for (const { rate, sustained, lasts } of [...limited, { rate: 0, sustained: 0, lasts: Infinity }]) {
+  for (const { rate, sustained, lasts } of [
+    ...limited,
+    { rate: 0, sustained: 0, lasts: Infinity },
+  ]) {
     if (net > 0 && level + net * (lasts - time) >= capacity) return time + (capacity - level) / net
     if (lasts === Infinity) return null
     level = Math.max(0, level + net * (lasts - time))
@@ -47,10 +50,19 @@ export function timeToFull(capacity, net, sources) {
 /** Flux per second from shields and weapons, and what's left of it after dissipation. */
 export function fluxBuildUp(ship, fit) {
   const { capacity, dissipation } = fluxStats(ship, fit)
-  const fitted = [...Object.values(fit.weapons).map((id) => weaponById.get(id)), ...ship.weapons.map((name) => weaponByName.get(name))]
+  const fitted = [
+    ...Object.values(fit.weapons).map((id) => weaponById.get(id)),
+    ...ship.weapons.map((name) => weaponByName.get(name)),
+  ]
   const sources = fitted.filter(Boolean).map(weaponFlux)
   const sum = (key) => sources.reduce((total, s) => total + s[key], 0)
   const shields = ship.stats.shieldUpkeep ?? 0
   const net = shields + sum('rate') - dissipation
-  return { shields, weapons: sum('rate'), net, sustainedNet: shields + sum('sustained') - dissipation, secondsToFull: timeToFull(capacity, net, sources) }
+  return {
+    shields,
+    weapons: sum('rate'),
+    net,
+    sustainedNet: shields + sum('sustained') - dissipation,
+    secondsToFull: timeToFull(capacity, net, sources),
+  }
 }

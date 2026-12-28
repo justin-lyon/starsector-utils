@@ -12,9 +12,12 @@ export function isBlank(req) {
 
 export function planetFits(planet, req) {
   if (req.type && typeInfo(planet.type).name !== req.type) return false
-  if (req.name?.trim() && !planet.name.toLowerCase().includes(req.name.trim().toLowerCase())) return false
+  if (req.name?.trim() && !planet.name.toLowerCase().includes(req.name.trim().toLowerCase()))
+    return false
   if (req.maxHazard && Math.round(planet.hazard * 100) > req.maxHazard) return false
-  return (req.conditions ?? []).every((id) => acceptedFor(id).some((c) => planet.conditions.includes(c)))
+  return (req.conditions ?? []).every((id) =>
+    acceptedFor(id).some((c) => planet.conditions.includes(c)),
+  )
 }
 
 /**
@@ -56,13 +59,18 @@ export function searchSystems(systems, requirements, options = {}) {
   let hiddenCount = 0
   for (const system of systems) {
     if (excludeColonizedSystems && system.colonized) continue
-    const pool = system.planets.filter((p) => (!surveyedOnly || p.survey === 'FULL') && (!excludeColonizedPlanets || !p.colony))
+    const pool = system.planets.filter(
+      (p) => (!surveyedOnly || p.survey === 'FULL') && (!excludeColonizedPlanets || !p.colony),
+    )
     if (!assign(pool, wanted)) continue
     if (system.hidden && !showHidden) {
       hiddenCount++
       continue
     }
-    results.push({ system, matches: pool.filter((p) => wanted.some((r) => planetFits(p, r))).map((p) => p.id) })
+    results.push({
+      system,
+      matches: pool.filter((p) => wanted.some((r) => planetFits(p, r))).map((p) => p.id),
+    })
   }
   return { results, hiddenCount }
 }

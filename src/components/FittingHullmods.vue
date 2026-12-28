@@ -1,12 +1,21 @@
 <script setup>
 import { computed } from 'vue'
 import { mdiClose, mdiHammerWrench } from '@mdi/js'
-import { MAX_S_MODS, addHullmodProblem, hullmodById, hullmodCost, hullmods } from '../utils/fitting.js'
+import {
+  MAX_S_MODS,
+  addHullmodProblem,
+  hullmodById,
+  hullmodCost,
+  hullmods,
+} from '../utils/fitting.js'
 import { vItemInfo } from '../composables/useItemInfo.js'
 import ItemImage from './ItemImage.vue'
 import ItemSelect from './ItemSelect.vue'
 
-const props = defineProps({ ship: Object, showHidden: Boolean })
+const props = defineProps({
+  ship: { type: Object, required: true },
+  showHidden: Boolean,
+})
 const fit = defineModel({ type: Object, required: true })
 
 const info = (id, more) => ({ kind: 'hullmod', id, ship: props.ship, fit: fit.value, ...more })
@@ -42,34 +51,82 @@ const canBuildIn = (id) => !addHullmodProblem(props.ship, fit.value, hullmodById
     <section aria-label="Hullmods">
       <h2 class="text-title-large mb-3">Hullmods</h2>
       <ul class="list">
-        <li v-for="id in fit.hullmods" :key="id" v-item-info="info(id)">
+        <li
+          v-for="id in fit.hullmods"
+          :key="id"
+          v-item-info="info(id)"
+        >
           <ItemImage :layers="[hullmodById.get(id).sprite]" />
           <div class="text">
             <div>{{ hullmodById.get(id).name }}</div>
             <div class="muted text-body-small">{{ hullmodById.get(id).summary }}</div>
           </div>
           <span class="num text-body-medium">{{ hullmodCost(ship, hullmodById.get(id)) }} OP</span>
-          <v-btn v-if="canBuildIn(id)" variant="tonal" color="primary" size="small" :prepend-icon="mdiHammerWrench" :aria-label="`Build in ${hullmodById.get(id).name}`" @click="buildIn(id)">Build In</v-btn>
-          <v-btn :icon="mdiClose" variant="text" size="small" :aria-label="`Remove ${hullmodById.get(id).name}`" @click="remove('hullmods', id)" />
+          <v-btn
+            v-if="canBuildIn(id)"
+            variant="tonal"
+            color="primary"
+            size="small"
+            :prepend-icon="mdiHammerWrench"
+            :aria-label="`Build in ${hullmodById.get(id).name}`"
+            @click="buildIn(id)"
+            >Build In</v-btn
+          >
+          <v-btn
+            :icon="mdiClose"
+            variant="text"
+            size="small"
+            :aria-label="`Remove ${hullmodById.get(id).name}`"
+            @click="remove('hullmods', id)"
+          />
         </li>
       </ul>
-      <ItemSelect :key="`mod-${fit.hullmods.length}-${fit.sMods.length}`" label="Add Hullmod" placeholder="Search hullmods" :items="normal" :info="info" :clearable="false" @update:model-value="add" />
+      <ItemSelect
+        :key="`mod-${fit.hullmods.length}-${fit.sMods.length}`"
+        label="Add Hullmod"
+        placeholder="Search hullmods"
+        :items="normal"
+        :info="info"
+        :clearable="false"
+        @update:model-value="add"
+      />
     </section>
 
-    <section class="mt-8" aria-label="Built-in hullmods">
-      <h2 class="text-title-large">Built-in Hullmods <span class="muted num">{{ fit.sMods.length }} of {{ MAX_S_MODS }}</span></h2>
-      <p class="muted text-body-medium mb-3">Built in with a story point, these cost no ordnance points.</p>
+    <section
+      class="mt-8"
+      aria-label="Built-in hullmods"
+    >
+      <h2 class="text-title-large">
+        Built-in Hullmods <span class="muted num">{{ fit.sMods.length }} of {{ MAX_S_MODS }}</span>
+      </h2>
+      <p class="muted text-body-medium mb-3">
+        Built in with a story point, these cost no ordnance points.
+      </p>
       <ul class="list">
-        <li v-for="id in fit.sMods" :key="id" v-item-info="info(id, { builtIn: true })">
+        <li
+          v-for="id in fit.sMods"
+          :key="id"
+          v-item-info="info(id, { builtIn: true })"
+        >
           <ItemImage :layers="[hullmodById.get(id).sprite]" />
           <div class="text">
             <div>{{ hullmodById.get(id).name }}</div>
             <div class="muted text-body-small">{{ hullmodById.get(id).summary }}</div>
           </div>
           <span class="num text-body-medium">0 OP</span>
-          <v-btn :icon="mdiClose" variant="text" size="small" :aria-label="`Remove built-in ${hullmodById.get(id).name}`" @click="remove('sMods', id)" />
+          <v-btn
+            :icon="mdiClose"
+            variant="text"
+            size="small"
+            :aria-label="`Remove built-in ${hullmodById.get(id).name}`"
+            @click="remove('sMods', id)"
+          />
         </li>
-        <li v-for="m in ship.hullmods" :key="m.id" v-item-info="info(m.id, { comesWithShip: true })">
+        <li
+          v-for="m in ship.hullmods"
+          :key="m.id"
+          v-item-info="info(m.id, { comesWithShip: true })"
+        >
           <ItemImage :layers="[hullmodById.get(m.id)?.sprite]" />
           <div class="text">
             <div>{{ m.name }}</div>
@@ -78,14 +135,39 @@ const canBuildIn = (id) => !addHullmodProblem(props.ship, fit.value, hullmodById
           <span class="muted text-body-small">Comes with the ship</span>
         </li>
       </ul>
-      <ItemSelect v-if="fit.sMods.length < MAX_S_MODS" :key="`smod-${fit.hullmods.length}-${fit.sMods.length}`" label="Add Built-in Hullmod" placeholder="Search hullmods" :items="builtIn" :info="(id) => info(id, { builtIn: true })" :clearable="false" @update:model-value="buildIn" />
+      <ItemSelect
+        v-if="fit.sMods.length < MAX_S_MODS"
+        :key="`smod-${fit.hullmods.length}-${fit.sMods.length}`"
+        label="Add Built-in Hullmod"
+        placeholder="Search hullmods"
+        :items="builtIn"
+        :info="(id) => info(id, { builtIn: true })"
+        :clearable="false"
+        @update:model-value="buildIn"
+      />
     </section>
   </div>
 </template>
 
 <style scoped>
-.list { list-style: none; margin: 0 0 14px; padding: 0; }
-.list li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 0; border-bottom: 1px solid rgba(var(--v-theme-surface-variant), 0.5); }
-.list:empty { margin: 0; }
-.text { flex: 1 1 200px; min-width: 0; }
+.list {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+}
+.list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(var(--v-theme-surface-variant), 0.5);
+}
+.list:empty {
+  margin: 0;
+}
+.text {
+  flex: 1 1 200px;
+  min-width: 0;
+}
 </style>

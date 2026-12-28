@@ -24,8 +24,18 @@ export const vuetify = createVuetify({
   },
   defaults: {
     VBtn: { rounded: 'pill' },
-    VTextField: { variant: 'outlined', density: 'comfortable', hideDetails: 'auto', color: 'primary' },
-    VAutocomplete: { variant: 'outlined', density: 'comfortable', hideDetails: 'auto', color: 'primary' },
+    VTextField: {
+      variant: 'outlined',
+      density: 'comfortable',
+      hideDetails: 'auto',
+      color: 'primary',
+    },
+    VAutocomplete: {
+      variant: 'outlined',
+      density: 'comfortable',
+      hideDetails: 'auto',
+      color: 'primary',
+    },
     VSelect: { variant: 'outlined', density: 'comfortable', hideDetails: 'auto', color: 'primary' },
     VSwitch: { color: 'primary', density: 'comfortable', hideDetails: true, inset: true },
   },
