@@ -35,7 +35,7 @@ function problem() {
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const found = problem()
   if (found) {
-    console.error(`::error::${found} See "Update key" in the README.`)
+    console.error(`::error::${found} See "Updates" in AGENTS.md.`)
     process.exitCode = 1
   } else console.log('The update key is set up.')
 }

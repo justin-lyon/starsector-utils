@@ -12,6 +12,7 @@
   "app": {
     "windows": [
       {
+        "create": false,
         "title": "Starsector Utils",
         "width": 1400,
         "height": 900,

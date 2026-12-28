@@ -2,10 +2,11 @@
 import { ref } from 'vue'
 import { UPDATES_ON, appVersion } from '../api/backend.js'
 import { useUpdater } from '../composables/useUpdater.js'
+import { logError } from '../utils/log.js'
 
 const { update, status, error, busy, check } = useUpdater()
 const version = ref('')
-appVersion().then((v) => (version.value = v), console.error)
+appVersion().then((v) => (version.value = v), (err) => logError('Couldn’t tell the app’s version', err))
 </script>
 
 <template>

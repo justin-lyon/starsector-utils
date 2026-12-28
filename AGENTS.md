@@ -1,0 +1,74 @@
+# Working on Starsector Utils
+
+For people and coding agents. A Tauri 2 desktop app: Rust for files and storage, Vue 3 and Vuetify for everything on screen.
+
+## Rules
+
+- **Never add Starsector's files, or data made from them, to this repository.** They're licensed. `scripts/checkFiles.js` refuses anything it doesn't recognize, so a new kind of file has to be allowed there.
+- Never write to the player's Starsector folder.
+- Never commit the private update key or its password.
+- JavaScript only, no TypeScript.
+- Never edit a migration that has been released. Add a new one.
+- Labels are in Title Case. Filters that leave things out start with "Exclude".
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `npm run tauri dev` | Runs the app. Close the installed app first: only one copy can be open, and they share a database |
+| `npm run tauri build` | Builds an installer for the system you're on |
+| `npm test` | Tests the front end. Tests that need game data use what the app has imported, and are skipped if there's none |
+| `npm run check:files` | Checks that Git isn't tracking any game files |
+| `npm run tauri icon app-icon.svg` | Makes the icons again |
+
+In `src-tauri`, run `cargo test`, `cargo fmt` and `cargo clippy --all-targets -- -D warnings`. GitHub runs all the checks on pull requests and pushes to `main`.
+
+## Where things are
+
+| Path | What's in it |
+| --- | --- |
+| `src/api/backend.js` | Every call from Vue to Rust |
+| `src/router/index.js` | Pages. Add one to `pages` and it appears on Home and in the navigation tray, in alphabetical order |
+| `src/views`, `src/components`, `src/composables` | Pages, their parts, and shared state |
+| `src/utils` | Searches, fitting rules, flux and labels |
+| `src-tauri/src/commands` | What Vue can ask for |
+| `src-tauri/src/db.rs`, `src-tauri/migrations` | The SQLite database: settings, fittings, fleets and favorites |
+| `src-tauri/src/game` | Imports Starsector's data and pictures |
+| `src-tauri/src/saves` | Reads campaigns |
+| `src-tauri/capabilities` | What the window is allowed to do |
+
+The app keeps its data outside the repository:
+
+| | Database | Imported game data |
+| --- | --- | --- |
+| Windows | `%APPDATA%\io.jlyon.starsector-utils` | `%LOCALAPPDATA%\io.jlyon.starsector-utils\game-data` |
+| macOS | `~/Library/Application Support/io.jlyon.starsector-utils` | `game-data` in the same folder |
+| Linux | `~/.local/share/io.jlyon.starsector-utils` | `game-data` in the same folder |
+
+## Easy to get wrong
+
+- `main.js` loads the player's data into `utils/startup.js` before it imports any page. Modules that read `startup` can't be imported earlier.
+- The window is created in `lib.rs` after the database opens, not by `tauri.conf.json`.
+- If the shape of the imported data changes, raise `DATA_VERSION` in `src-tauri/src/game/mod.rs`, so that the app imports again.
+- Which hullmods suit which ships is written in game code, so `src/utils/fitting.js` has those rules copied by hand. `src-tauri/src/game/hullmods.rs` has its own wording for a few descriptions, for the same reason.
+- Flux figures leave out hullmods and skills. Weapon flux is an average over the whole firing cycle.
+- Exported fittings start with `SSU1.`. People share them, so old ones have to keep working. The format is in `src/utils/fittingCode.js`.
+
+## Release
+
+The version in `package.json` is the app's only version number.
+
+1. Run `npm version patch --no-git-tag-version` (or `minor`), and merge it into `main`.
+2. On GitHub, run the **Release** action from `main`. It runs the tests, then builds every installer into a draft.
+3. Try the draft's installers, then publish it. GitHub makes the tag, and everyone's app offers the update.
+
+**Build Windows**, **Build macOS** and **Build Linux** make an installer to try without releasing it. It's under **Artifacts** on the finished run.
+
+## Updates
+
+The app only installs updates signed with this project's key, which is separate from Windows and macOS code signing.
+
+- The public key is `pubkey` in `src-tauri/tauri.conf.json`.
+- The private key and its password are the repository secrets `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. If either is lost, copies people already have can't be updated.
+- Releases hand that key to other people's actions, so the workflows use exact versions of them. Dependabot suggests newer ones once a year.
+- The dev app never looks for updates. Set `VITE_PRETEND_UPDATE` to a version, such as `9.9.9`, to see one offered.

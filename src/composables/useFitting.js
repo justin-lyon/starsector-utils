@@ -21,8 +21,8 @@ export function useFitting(ship) {
     (value) => {
       if (!value || !ship.value) return
       drafts[ship.value.id] = JSON.parse(JSON.stringify(value))
-      // If it can't be stored, the fit still works until the app is closed.
-      saveDraft(ship.value.id, drafts[ship.value.id]).catch(console.error)
+      // If it can't be stored, that's logged, and the fit still works until the app is closed.
+      saveDraft(ship.value.id, drafts[ship.value.id]).catch(() => {})
     },
     { deep: true },
   )

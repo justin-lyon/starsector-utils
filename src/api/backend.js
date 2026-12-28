@@ -4,12 +4,14 @@ import { invoke } from '@tauri-apps/api/core'
 import { open } from '@tauri-apps/plugin-dialog'
 import { relaunch } from '@tauri-apps/plugin-process'
 import { check } from '@tauri-apps/plugin-updater'
+import { logError } from '../utils/log.js'
 
-/** A failed command gives plain text. Turn it into an Error, so callers can use `err.message`. */
+/** A failed command gives plain text. Log it, and turn it into an Error so callers can use `err.message`. */
 async function call(command, args) {
   try {
     return await invoke(command, args)
   } catch (reason) {
+    logError(`${command} failed`, reason)
     throw reason instanceof Error ? reason : new Error(String(reason))
   }
 }

@@ -7,9 +7,16 @@ import './style.css'
 import { createApp } from 'vue'
 import { getSetup, listDrafts, listFavoriteShips, listFittings, listFleets, loadGameData } from './api/backend.js'
 import { vuetify } from './plugins/vuetify.js'
+import { logError, logUncaughtErrors } from './utils/log.js'
 import { KEEP_OLD_DATA, addGameData, startup } from './utils/startup.js'
 
-const open = (page, props) => createApp(page, props).use(vuetify)
+logUncaughtErrors()
+
+function open(page, props) {
+  const app = createApp(page, props).use(vuetify)
+  app.config.errorHandler = (err, _instance, info) => logError(`Error in a page (${info})`, err)
+  return app
+}
 
 async function start() {
   const { installFolder, ready, picturesFolder, gameVersion, outdated } = await getSetup()
@@ -28,7 +35,7 @@ async function start() {
 }
 
 start().catch(async (err) => {
-  console.error(err)
+  logError('The app couldn’t start', err)
   const { default: SetupView } = await import('./views/SetupView.vue')
   open(SetupView, { installFolder: startup.installFolder, problem: err.message }).mount('#app')
 })

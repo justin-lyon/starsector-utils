@@ -1,5 +1,6 @@
 import { computed, ref, shallowRef } from 'vue'
 import { findUpdate, restartApp } from '../api/backend.js'
+import { logError } from '../utils/log.js'
 
 export const RELEASES_PAGE = 'github.com/justin-lyon/starsector-utils/releases'
 
@@ -14,7 +15,7 @@ const hidden = ref(false)
 const busy = computed(() => ['checking', 'downloading', 'installing'].includes(status.value))
 
 export function useUpdater() {
-  /** Look for a newer release. With `quiet`, a failure is kept to the console, since the player didn't ask. */
+  /** Look for a newer release. With `quiet`, a failure only goes in the log, since the player didn't ask. */
   async function check({ quiet = false } = {}) {
     if (busy.value) return
     status.value = 'checking'
@@ -24,7 +25,7 @@ export function useUpdater() {
       hidden.value = false
       status.value = update.value ? null : 'current'
     } catch (err) {
-      console.error(err)
+      logError('Couldn’t check for updates', err)
       status.value = null
       if (!quiet) error.value = 'Couldn’t check for updates. Make sure you’re online, then try again.'
     }
@@ -47,7 +48,7 @@ export function useUpdater() {
       })
       await restartApp()
     } catch (err) {
-      console.error(err)
+      logError('Couldn’t install the update', err)
       status.value = null
       error.value = `Couldn’t install the update. Try again, or download it from ${RELEASES_PAGE}.`
     }
