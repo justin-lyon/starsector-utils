@@ -1,6 +1,6 @@
 <script setup>
 import { onMounted, ref } from 'vue'
-import { mdiCheckCircleOutline, mdiFolderOpenOutline } from '@mdi/js'
+import { mdiCheckCircleOutline, mdiFolderOpenOutline, mdiRefresh } from '@mdi/js'
 import { findInstallFolder, pickFolder, setInstallFolder } from '../api/backend.js'
 
 // Chooses the Starsector folder and imports from it.
@@ -71,8 +71,16 @@ const reopen = () => window.location.reload()
         >Use This Folder</v-btn
       >
       <v-btn
+        v-if="current"
+        color="primary"
+        size="large"
+        :prepend-icon="mdiRefresh"
+        @click="use(current)"
+        >Refresh Game Data</v-btn
+      >
+      <v-btn
         :color="found && !current ? undefined : 'primary'"
-        :variant="found && !current ? 'text' : 'flat'"
+        :variant="current ? 'tonal' : found ? 'text' : 'flat'"
         size="large"
         :prepend-icon="mdiFolderOpenOutline"
         @click="choose"

@@ -14,11 +14,11 @@ import OpenSourceLicenses from '../components/OpenSourceLicenses.vue'
       flat
       border
     >
-      <h2 class="text-title-large mb-1">Starsector Folder</h2>
+      <h2 class="text-title-large mb-1">Starsector Data</h2>
       <p class="muted mb-4">
-        Changing this deletes the imported ships, weapons, hullmods and pictures, then imports them
-        again from the new folder. Your fittings are kept. After a game update, choose the same
-        folder again to refresh them.
+        Ships, weapons, hullmods and pictures are copied from this folder. The app copies them again
+        by itself after a game update. Refresh them if you’ve changed or repaired the game’s files.
+        Your fittings are kept.
       </p>
       <InstallFolder :current="startup.installFolder" />
     </v-card>
