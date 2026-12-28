@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { MAX_COUNT, useFleets } from '../composables/useFleets.js'
+import { MAX_COUNT, useFleetsStore } from '../stores/fleets.js'
 import FleetFields from './FleetFields.vue'
 
 // Adds a saved fitting to a fleet, which can be a new one. Emits `added` with { fleet, message }.
@@ -9,14 +9,14 @@ const emit = defineEmits(['added'])
 const open = defineModel({ type: Boolean })
 
 const NEW = 'new'
-const { fleets, save, addFitting } = useFleets()
+const fleets = useFleetsStore()
 const choice = ref(null)
 const fields = ref({ name: '', description: '' })
 const error = ref('')
 
 const choices = computed(() => [
   { title: 'New Fleet', value: NEW },
-  ...fleets.value.map((f) => {
+  ...fleets.list.map((f) => {
     const count = f.fittings.find((x) => x.id === props.fitting?.id)?.count
     return {
       title: f.name,
@@ -27,7 +27,7 @@ const choices = computed(() => [
 ])
 watch(open, (now) => {
   if (!now) return
-  choice.value = fleets.value.length ? null : NEW
+  choice.value = fleets.list.length ? null : NEW
   fields.value = { name: '', description: '' }
   error.value = ''
 })
@@ -39,8 +39,8 @@ async function submit() {
     const { id } = props.fitting
     const fleet =
       choice.value === NEW
-        ? await save(fields.value, [{ id, count: 1 }])
-        : await addFitting(choice.value, id)
+        ? await fleets.save(fields.value, [{ id, count: 1 }])
+        : await fleets.addFitting(choice.value, id)
     const { count } = fleet.fittings.find((f) => f.id === id)
     open.value = false
     emit('added', {

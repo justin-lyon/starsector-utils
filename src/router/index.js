@@ -9,7 +9,7 @@ import {
   mdiWrenchOutline,
 } from '@mdi/js'
 import HomeView from '../views/HomeView.vue'
-import { hideItemInfo } from '../composables/useItemInfo.js'
+import { hideItemInfo } from '../directives/itemInfo.js'
 
 export const APP_NAME = 'Starsector Utils'
 

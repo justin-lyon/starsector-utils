@@ -1,31 +1,37 @@
 import { ref } from 'vue'
-import { deleteFitting, saveFittings } from '../api/backend.js'
+import { acceptHMRUpdate, defineStore } from 'pinia'
+import { deleteFitting, listFittings, saveFittings } from '../api/backend.js'
 import { sameFit } from '../utils/fitting.js'
 import { startup } from '../utils/startup.js'
-import { useFleets } from './useFleets.js'
-
-// One list shared by every page, newest first: [{ id, name, shipId, fit, savedAt }]
-const saved = ref(startup.savedFittings)
+import { useFleetsStore } from './fleets.js'
 
 const sameName = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase()
 const newId = () => crypto.randomUUID()
 const plain = (value) => JSON.parse(JSON.stringify(value))
 
-/** Store fittings, then show them. If storing fails this throws, and the list stays as it was. */
-async function store(entries) {
-  await saveFittings(plain(entries))
-  const ids = new Set(entries.map((e) => e.id))
-  saved.value = [...entries, ...saved.value.filter((s) => !ids.has(s.id))].sort(
-    (a, b) => b.savedAt - a.savedAt,
-  )
-}
+/** The fittings the player has saved. */
+export const useSavedFittingsStore = defineStore('savedFittings', () => {
+  // Newest first: [{ id, name, shipId, fit, savedAt }]
+  const list = ref([])
+  const fleets = useFleetsStore()
 
-export function useSavedFittings() {
-  const { forgetFitting } = useFleets()
-  const find = (id) => saved.value.find((s) => s.id === id) ?? null
+  async function load() {
+    list.value = await listFittings()
+  }
+
+  /** Store fittings, then show them. If storing fails this throws, and the list stays as it was. */
+  async function store(entries) {
+    await saveFittings(plain(entries))
+    const ids = new Set(entries.map((e) => e.id))
+    list.value = [...entries, ...list.value.filter((s) => !ids.has(s.id))].sort(
+      (a, b) => b.savedAt - a.savedAt,
+    )
+  }
+
+  const find = (id) => list.value.find((s) => s.id === id) ?? null
   /** The saved fitting with this name on this ship, if there is one. */
   const findNamed = (shipId, name) =>
-    saved.value.find((s) => s.shipId === shipId && sameName(s.name, name)) ?? null
+    list.value.find((s) => s.shipId === shipId && sameName(s.name, name)) ?? null
 
   /** Save a fitting for the current version of the game. One with the same ship and name is replaced. */
   async function save({ name, shipId, fit }) {
@@ -47,7 +53,7 @@ export function useSavedFittings() {
     const added = []
     const existing = []
     for (const { name, shipId, fit } of fittings) {
-      const onShip = [...added, ...saved.value].filter((s) => s.shipId === shipId)
+      const onShip = [...added, ...list.value].filter((s) => s.shipId === shipId)
       const twin = onShip.find(
         (s) => (sameName(s.name, name) || s.name.startsWith(`${name} (`)) && sameFit(s.fit, fit),
       )
@@ -77,13 +83,15 @@ export function useSavedFittings() {
   async function remove(id) {
     const entry = find(id)
     await deleteFitting(id)
-    saved.value = saved.value.filter((s) => s.id !== id)
-    const putBackInFleets = forgetFitting(id)
+    list.value = list.value.filter((s) => s.id !== id)
+    const putBackInFleets = fleets.forgetFitting(id)
     return async () => {
       await store([entry])
       await putBackInFleets()
     }
   }
 
-  return { saved, find, findNamed, save, addAll, rename, remove }
-}
+  return { list, load, find, findNamed, save, addAll, rename, remove }
+})
+
+if (import.meta.hot) import.meta.hot.accept(acceptHMRUpdate(useSavedFittingsStore, import.meta.hot))

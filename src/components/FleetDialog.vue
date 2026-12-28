@@ -1,6 +1,6 @@
 <script setup>
 import { ref, watch } from 'vue'
-import { useFleets } from '../composables/useFleets.js'
+import { useFleetsStore } from '../stores/fleets.js'
 import FleetFields from './FleetFields.vue'
 
 // Leave out `fleet` to create one. Emits `saved` with the fleet.
@@ -8,7 +8,7 @@ const props = defineProps({ fleet: { type: Object, default: undefined } })
 const emit = defineEmits(['saved'])
 const open = defineModel({ type: Boolean })
 
-const { save } = useFleets()
+const fleets = useFleetsStore()
 const fields = ref({ name: '', description: '' })
 const error = ref('')
 watch(open, (now) => {
@@ -23,7 +23,7 @@ watch(
 
 async function submit() {
   try {
-    const fleet = await save({ id: props.fleet?.id, ...fields.value })
+    const fleet = await fleets.save({ id: props.fleet?.id, ...fields.value })
     open.value = false
     emit('saved', fleet)
   } catch (err) {

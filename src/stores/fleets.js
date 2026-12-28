@@ -1,6 +1,6 @@
 import { ref } from 'vue'
-import { deleteFleet, saveFleet } from '../api/backend.js'
-import { startup } from '../utils/startup.js'
+import { acceptHMRUpdate, defineStore } from 'pinia'
+import { deleteFleet, listFleets, saveFleet } from '../api/backend.js'
 
 export const MAX_FLEET_NAME = 60
 export const MAX_FLEET_DESCRIPTION = 500
@@ -9,27 +9,32 @@ export const MAX_COUNT = 99
 const sameName = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase()
 const byName = (a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id)
 
-// One list shared by every page, by name: [{ id, name, description, fittings }].
-// `fittings` is [{ id, count }]: a saved fitting's id, and how many ships use it.
-const fleets = ref([...startup.fleets].sort(byName))
+/** The player's fleets, which are named groups of saved fittings. */
+export const useFleetsStore = defineStore('fleets', () => {
+  // By name: [{ id, name, description, fittings }].
+  // `fittings` is [{ id, count }]: a saved fitting's id, and how many ships use it.
+  const list = ref([])
 
-/** Store a fleet, then show it. If storing fails this throws, and the list stays as it was. */
-async function store(fleet) {
-  await saveFleet({ ...fleet, fittings: fleet.fittings.map((f) => ({ ...f })) })
-  fleets.value = [...fleets.value.filter((f) => f.id !== fleet.id), fleet].sort(byName)
-  return fleet
-}
+  async function load() {
+    list.value = (await listFleets()).sort(byName)
+  }
 
-export function useFleets() {
-  const find = (id) => fleets.value.find((f) => f.id === id) ?? null
+  /** Store a fleet, then show it. If storing fails this throws, and the list stays as it was. */
+  async function store(fleet) {
+    await saveFleet({ ...fleet, fittings: fleet.fittings.map((f) => ({ ...f })) })
+    list.value = [...list.value.filter((f) => f.id !== fleet.id), fleet].sort(byName)
+    return fleet
+  }
+
+  const find = (id) => list.value.find((f) => f.id === id) ?? null
   const fleetsWith = (fittingId) =>
-    fleets.value.filter((f) => f.fittings.some((x) => x.id === fittingId))
+    list.value.filter((f) => f.fittings.some((x) => x.id === fittingId))
 
   /** Create a fleet, or change the name and description of the one with this id. */
   async function save({ id, name, description }, fittings = []) {
     const title = name?.trim()
     if (!title) throw new Error('Give the fleet a name.')
-    if (fleets.value.some((f) => f.id !== id && sameName(f.name, title)))
+    if (list.value.some((f) => f.id !== id && sameName(f.name, title)))
       throw new Error('You already have a fleet with this name.')
     const fleet = find(id) ?? { id: crypto.randomUUID(), fittings }
     return store({ ...fleet, name: title, description: description?.trim() ?? '' })
@@ -73,7 +78,7 @@ export function useFleets() {
   async function remove(id) {
     const fleet = find(id)
     await deleteFleet(id)
-    fleets.value = fleets.value.filter((f) => f.id !== id)
+    list.value = list.value.filter((f) => f.id !== id)
     return () => store(fleet)
   }
 
@@ -83,7 +88,7 @@ export function useFleets() {
    */
   function forgetFitting(fittingId) {
     const places = fleetsWith(fittingId).map((f) => placeOf(f, fittingId))
-    fleets.value = fleets.value.map((f) => ({
+    list.value = list.value.map((f) => ({
       ...f,
       fittings: f.fittings.filter((x) => x.id !== fittingId),
     }))
@@ -92,5 +97,7 @@ export function useFleets() {
     }
   }
 
-  return { fleets, find, save, addFitting, setCount, removeFitting, remove, forgetFitting }
-}
+  return { list, load, find, save, addFitting, setCount, removeFitting, remove, forgetFitting }
+})
+
+if (import.meta.hot) import.meta.hot.accept(acceptHMRUpdate(useFleetsStore, import.meta.hot))

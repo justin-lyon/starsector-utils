@@ -1,7 +1,6 @@
 /**
- * What the app reads once, before any page opens: the imported game data and
- * the player's fittings, fleets and favorites. main.js fills this in before loading the pages, so
- * they can use it straight away.
+ * The imported game data, and where it came from. It doesn't change while the app is open, so it
+ * isn't in a store. main.js fills this in before loading the pages, so they can use it straight away.
  */
 export const startup = {
   installFolder: null,
@@ -13,10 +12,6 @@ export const startup = {
   wings: [],
   loadouts: [],
   hullmods: [],
-  savedFittings: [],
-  drafts: {},
-  favoriteShips: [],
-  fleets: [],
 }
 
 /** Set until the app closes, if the player chose to go on without importing an updated game. */

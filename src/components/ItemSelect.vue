@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue'
-import { vItemInfo } from '../composables/useItemInfo.js'
+import { vItemInfo } from '../directives/itemInfo.js'
 import ItemImage from './ItemImage.vue'
 import { selectText } from '../utils/selectText.js'
 

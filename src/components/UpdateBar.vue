@@ -1,14 +1,14 @@
 <script setup>
 import { mdiUpdate } from '@mdi/js'
-import { useUpdater } from '../composables/useUpdater.js'
+import { useUpdaterStore } from '../stores/updater.js'
 
 // Offers a newer version at the top of the window.
-const { update, status, progress, error, hidden, busy, install, hide } = useUpdater()
+const updater = useUpdaterStore()
 </script>
 
 <template>
   <div
-    v-if="update && !hidden"
+    v-if="updater.update && !updater.hidden"
     class="bar"
     role="status"
   >
@@ -17,37 +17,37 @@ const { update, status, progress, error, hidden, busy, install, hide } = useUpda
       color="primary"
     />
     <p class="text">
-      <template v-if="status === 'downloading'"
-        >Downloading version {{ update.version
-        }}{{ progress == null ? '' : `: ${progress}%` }}</template
+      <template v-if="updater.status === 'downloading'"
+        >Downloading version {{ updater.update.version
+        }}{{ updater.progress == null ? '' : `: ${updater.progress}%` }}</template
       >
-      <template v-else-if="status === 'installing'"
-        >Installing version {{ update.version }}. The app will restart.</template
+      <template v-else-if="updater.status === 'installing'"
+        >Installing version {{ updater.update.version }}. The app will restart.</template
       >
-      <template v-else-if="error">{{ error }}</template>
-      <template v-else>Version {{ update.version }} is available.</template>
+      <template v-else-if="updater.error">{{ updater.error }}</template>
+      <template v-else>Version {{ updater.update.version }} is available.</template>
     </p>
-    <template v-if="!busy">
+    <template v-if="!updater.busy">
       <v-btn
         variant="text"
         size="small"
-        @click="hide"
+        @click="updater.hide"
         >Later</v-btn
       >
       <v-btn
         variant="tonal"
         color="primary"
         size="small"
-        @click="install"
-        >{{ error ? 'Try Again' : 'Update' }}</v-btn
+        @click="updater.install"
+        >{{ updater.error ? 'Try Again' : 'Update' }}</v-btn
       >
     </template>
     <v-progress-linear
       v-else
       class="progress"
       color="primary"
-      :model-value="progress ?? 0"
-      :indeterminate="progress == null || status === 'installing'"
+      :model-value="updater.progress ?? 0"
+      :indeterminate="updater.progress == null || updater.status === 'installing'"
       aria-hidden="true"
     />
   </div>

@@ -1,13 +1,13 @@
 <script setup>
 import { ref, watch } from 'vue'
-import { useSavedFittings } from '../composables/useSavedFittings.js'
+import { useSavedFittingsStore } from '../stores/savedFittings.js'
 import { decodeFittings } from '../utils/fittingCode.js'
 
 // Emits `imported` with { added, existing, message }.
 const emit = defineEmits(['imported'])
 const open = defineModel({ type: Boolean })
 
-const { addAll } = useSavedFittings()
+const savedFittings = useSavedFittingsStore()
 const code = ref('')
 const error = ref('')
 watch(open, (now) => now && (code.value = error.value = ''))
@@ -23,7 +23,7 @@ async function submit() {
           ? 'These fittings are for ships that aren’t in your game data.'
           : 'There are no fittings in this string.',
       )
-    const { added, existing } = await addAll(fittings)
+    const { added, existing } = await savedFittings.addAll(fittings)
     const message = [
       added.length === 1
         ? `Imported “${added[0].name}”.`

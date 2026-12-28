@@ -3,12 +3,12 @@ import { ref } from 'vue'
 import { mdiCogOutline } from '@mdi/js'
 import { APP_NAME, trayPages } from './router/index.js'
 import { startup } from './utils/startup.js'
-import { useUpdater } from './composables/useUpdater.js'
+import { useUpdaterStore } from './stores/updater.js'
 import ItemInfoHost from './components/ItemInfoHost.vue'
 import UpdateBar from './components/UpdateBar.vue'
 
 const trayOpen = ref(false)
-useUpdater().check({ quiet: true })
+useUpdaterStore().check({ quiet: true })
 </script>
 
 <template>

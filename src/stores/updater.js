@@ -1,20 +1,21 @@
 import { computed, ref, shallowRef } from 'vue'
+import { acceptHMRUpdate, defineStore } from 'pinia'
 import { findUpdate, restartApp } from '../api/backend.js'
 import { logError } from '../utils/log.js'
 
 export const RELEASES_PAGE = 'github.com/justin-lyon/starsector-utils/releases'
 
-// Shared by the message at the top of the window and the Settings page.
-const update = shallowRef(null)
-// null, 'checking', 'current', 'downloading' or 'installing'
-const status = ref(null)
-const progress = ref(null)
-const error = ref('')
-const hidden = ref(false)
+/** Looks for a newer version of this app and installs it. */
+export const useUpdaterStore = defineStore('updater', () => {
+  const update = shallowRef(null)
+  // null, 'checking', 'current', 'downloading' or 'installing'
+  const status = ref(null)
+  const progress = ref(null)
+  const error = ref('')
+  const hidden = ref(false)
 
-const busy = computed(() => ['checking', 'downloading', 'installing'].includes(status.value))
+  const busy = computed(() => ['checking', 'downloading', 'installing'].includes(status.value))
 
-export function useUpdater() {
   /** Look for a newer release. With `quiet`, a failure only goes in the log, since the player didn't ask. */
   async function check({ quiet = false } = {}) {
     if (busy.value) return
@@ -58,4 +59,6 @@ export function useUpdater() {
   const hide = () => (hidden.value = true)
 
   return { update, status, progress, error, hidden, busy, check, install, hide }
-}
+})
+
+if (import.meta.hot) import.meta.hot.accept(acceptHMRUpdate(useUpdaterStore, import.meta.hot))

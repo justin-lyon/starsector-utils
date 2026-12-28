@@ -1,6 +1,6 @@
 <script setup>
 import { ref, watch } from 'vue'
-import { MAX_COUNT } from '../composables/useFleets.js'
+import { MAX_COUNT } from '../stores/fleets.js'
 
 // How many ships in a fleet use a fitting.
 const props = defineProps({

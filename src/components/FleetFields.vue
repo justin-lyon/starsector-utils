@@ -1,5 +1,5 @@
 <script setup>
-import { MAX_FLEET_DESCRIPTION, MAX_FLEET_NAME } from '../composables/useFleets.js'
+import { MAX_FLEET_DESCRIPTION, MAX_FLEET_NAME } from '../stores/fleets.js'
 
 defineProps({ error: { type: String, default: '' } })
 // { name, description }

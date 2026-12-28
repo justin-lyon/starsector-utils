@@ -23,7 +23,7 @@ import {
   sameFit,
 } from '../utils/fitting.js'
 import { useFitting } from '../composables/useFitting.js'
-import { useSavedFittings } from '../composables/useSavedFittings.js'
+import { useSavedFittingsStore } from '../stores/savedFittings.js'
 import { startup } from '../utils/startup.js'
 import AddToFleetDialog from '../components/AddToFleetDialog.vue'
 import ExportFittingsDialog from '../components/ExportFittingsDialog.vue'
@@ -71,14 +71,14 @@ function loadPreset(id) {
 
 // ---- Saved fittings ----
 
-const { saved, find, findNamed } = useSavedFittings()
+const savedFittings = useSavedFittingsStore()
 const notice = ref(null)
 const saving = ref(false)
 const exporting = ref(false)
 const importing = ref(false)
 
 const savedAs = computed(() =>
-  ship.value && fit.value.name ? findNamed(ship.value.id, fit.value.name) : null,
+  ship.value && fit.value.name ? savedFittings.findNamed(ship.value.id, fit.value.name) : null,
 )
 const unchanged = computed(
   () => savedAs.value && sameFit(cleanFit(ship.value, savedAs.value.fit), fit.value),
@@ -91,7 +91,7 @@ function replaceFit(next, text) {
   const kept =
     isEmptyFit(old) ||
     sameFit(old, next) ||
-    saved.value.some((s) => s.shipId === on.id && sameFit(cleanFit(on, s.fit), old))
+    savedFittings.list.some((s) => s.shipId === on.id && sameFit(cleanFit(on, s.fit), old))
   fit.value = next
   const undo = () => {
     if (ship.value === on) fit.value = old
@@ -104,7 +104,7 @@ watch(
   [() => props.savedId, ship],
   ([id, on]) => {
     if (!id || !on) return
-    const entry = find(id)
+    const entry = savedFittings.find(id)
     if (entry?.shipId === on.id)
       replaceFit({ ...cleanFit(on, entry.fit), name: entry.name }, `Opened “${entry.name}”.`)
     else notice.value = { text: 'That fitting is no longer saved.' }

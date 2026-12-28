@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { useSavedFittings } from '../composables/useSavedFittings.js'
+import { useSavedFittingsStore } from '../stores/savedFittings.js'
 import { MAX_NAME } from '../utils/fitting.js'
 
 const props = defineProps({
@@ -12,7 +12,7 @@ const props = defineProps({
 const emit = defineEmits(['saved'])
 const open = defineModel({ type: Boolean })
 
-const { findNamed, save } = useSavedFittings()
+const savedFittings = useSavedFittingsStore()
 const name = ref('')
 const error = ref('')
 watch(open, (now) => {
@@ -21,13 +21,16 @@ watch(open, (now) => {
   error.value = ''
 })
 const existing = computed(() =>
-  props.ship && name.value?.trim() ? findNamed(props.ship.id, name.value) : null,
+  props.ship && name.value?.trim() ? savedFittings.findNamed(props.ship.id, name.value) : null,
 )
 
 async function submit() {
   if (!name.value?.trim()) return (error.value = 'Give the fitting a name.')
   try {
-    emit('saved', await save({ name: name.value, shipId: props.ship.id, fit: props.fit }))
+    emit(
+      'saved',
+      await savedFittings.save({ name: name.value, shipId: props.ship.id, fit: props.fit }),
+    )
     open.value = false
   } catch (err) {
     error.value = err.message

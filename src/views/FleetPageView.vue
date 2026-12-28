@@ -2,8 +2,8 @@
 import { computed, onActivated, ref, watch } from 'vue'
 import { mdiArrowLeft, mdiPencilOutline, mdiPlus } from '@mdi/js'
 import { APP_NAME } from '../router/index.js'
-import { useFleets } from '../composables/useFleets.js'
-import { useSavedFittings } from '../composables/useSavedFittings.js'
+import { useFleetsStore } from '../stores/fleets.js'
+import { useSavedFittingsStore } from '../stores/savedFittings.js'
 import { fleetItems, fleetSummary } from '../utils/savedSearch.js'
 import AddFittingsDialog from '../components/AddFittingsDialog.vue'
 import FittingCard from '../components/FittingCard.vue'
@@ -13,14 +13,14 @@ import ShipCount from '../components/ShipCount.vue'
 
 const props = defineProps({ id: { type: String, required: true } })
 
-const { find, setCount, removeFitting } = useFleets()
-const { find: findFitting } = useSavedFittings()
+const fleets = useFleetsStore()
+const savedFittings = useSavedFittingsStore()
 const notice = ref(null)
 const adding = ref(false)
 const editing = ref(false)
 
-const fleet = computed(() => find(props.id))
-const items = computed(() => (fleet.value ? fleetItems(fleet.value, findFitting) : []))
+const fleet = computed(() => fleets.find(props.id))
+const items = computed(() => (fleet.value ? fleetItems(fleet.value, savedFittings.find) : []))
 const unknown = computed(() => (fleet.value?.fittings.length ?? 0) - items.value.length)
 
 async function tryTo(action) {
@@ -32,7 +32,7 @@ async function tryTo(action) {
 }
 const removeWithUndo = (item) =>
   tryTo(async () => {
-    const undo = await removeFitting(props.id, item.id)
+    const undo = await fleets.removeFitting(props.id, item.id)
     notice.value = {
       text: `Removed “${item.name}” from this fleet.`,
       action: 'Undo',
@@ -114,7 +114,7 @@ onActivated(setTitle)
           <ShipCount
             :name="item.name"
             :count="item.count"
-            @change="(n) => tryTo(() => setCount(fleet.id, item.id, n))"
+            @change="(n) => tryTo(() => fleets.setCount(fleet.id, item.id, n))"
           />
           <v-btn
             variant="text"

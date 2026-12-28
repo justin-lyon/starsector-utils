@@ -1,6 +1,6 @@
 <script setup>
 import { mdiAlertOutline } from '@mdi/js'
-import { vItemInfo } from '../composables/useItemInfo.js'
+import { vItemInfo } from '../directives/itemInfo.js'
 import { hullmodById } from '../utils/fitting.js'
 import { tally } from '../utils/savedSearch.js'
 import { savedPath } from '../utils/ships.js'

@@ -1,10 +1,10 @@
 <script setup>
 import { ref } from 'vue'
 import { UPDATES_ON, appVersion } from '../api/backend.js'
-import { useUpdater } from '../composables/useUpdater.js'
+import { useUpdaterStore } from '../stores/updater.js'
 import { logError } from '../utils/log.js'
 
-const { update, status, error, busy, check } = useUpdater()
+const updater = useUpdaterStore()
 const version = ref('')
 appVersion().then(
   (v) => (version.value = v),
@@ -21,9 +21,9 @@ appVersion().then(
     <v-btn
       variant="tonal"
       color="primary"
-      :disabled="!UPDATES_ON || busy"
-      :loading="status === 'checking'"
-      @click="check()"
+      :disabled="!UPDATES_ON || updater.busy"
+      :loading="updater.status === 'checking'"
+      @click="updater.check()"
       >Check for Updates</v-btn
     >
     <p
@@ -36,15 +36,15 @@ appVersion().then(
         >Updates are off while developing.</span
       >
       <span
-        v-else-if="error"
+        v-else-if="updater.error"
         class="error"
-        >{{ error }}</span
+        >{{ updater.error }}</span
       >
-      <template v-else-if="update"
-        >Version {{ update.version }} is available. Choose Update at the top of the
+      <template v-else-if="updater.update"
+        >Version {{ updater.update.version }} is available. Choose Update at the top of the
         window.</template
       >
-      <template v-else-if="status === 'current'">You have the latest version.</template>
+      <template v-else-if="updater.status === 'current'">You have the latest version.</template>
     </p>
   </div>
 </template>

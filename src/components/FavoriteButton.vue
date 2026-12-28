@@ -1,18 +1,18 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { mdiStar, mdiStarOutline } from '@mdi/js'
-import { useFavoriteShips } from '../composables/useFavoriteShips.js'
+import { useFavoritesStore } from '../stores/favorites.js'
 import NoticeBar from './NoticeBar.vue'
 
 const props = defineProps({ ship: { type: Object, required: true } })
 
-const { isFavorite, toggle } = useFavoriteShips()
-const on = computed(() => isFavorite(props.ship))
+const favorites = useFavoritesStore()
+const on = computed(() => favorites.has(props.ship))
 const problem = ref(null)
 
 async function press() {
   try {
-    await toggle(props.ship)
+    await favorites.toggle(props.ship)
   } catch (err) {
     problem.value = { text: `Couldn’t change your favorites. ${err.message}` }
   }

@@ -8,7 +8,7 @@ import {
   mdiPencilOutline,
   mdiPlaylistPlus,
 } from '@mdi/js'
-import { useSavedFittings } from '../composables/useSavedFittings.js'
+import { useSavedFittingsStore } from '../stores/savedFittings.js'
 import { MAX_NAME } from '../utils/fitting.js'
 import {
   SAVED_SORTS,
@@ -24,14 +24,14 @@ import FittingCard from '../components/FittingCard.vue'
 import ImportFittingsDialog from '../components/ImportFittingsDialog.vue'
 import NoticeBar from '../components/NoticeBar.vue'
 
-const { saved, findNamed, rename, remove } = useSavedFittings()
+const savedFittings = useSavedFittingsStore()
 
 const filters = ref(blankSavedFilters())
 const sortBy = ref('savedAt')
 const notice = ref(null)
 
-const all = computed(() => saved.value.map(describeSaved).filter(Boolean))
-const unknown = computed(() => saved.value.length - all.value.length)
+const all = computed(() => savedFittings.list.map(describeSaved).filter(Boolean))
+const unknown = computed(() => savedFittings.list.length - all.value.length)
 const options = computed(() => savedOptions(all.value))
 const results = computed(() => sortSaved(searchSaved(all.value, filters.value), sortBy.value))
 const filtered = computed(() =>
@@ -56,7 +56,7 @@ async function tryTo(action) {
 }
 const removeWithUndo = (item) =>
   tryTo(async () => {
-    const undo = await remove(item.id)
+    const undo = await savedFittings.remove(item.id)
     notice.value = { text: `Deleted “${item.name}”.`, action: 'Undo', run: () => tryTo(undo) }
   })
 
@@ -86,11 +86,11 @@ async function finishRename() {
   const name = newName.value?.trim()
   const item = renaming.value
   if (!name) return (renameError.value = 'Give the fitting a name.')
-  const other = findNamed(item.shipId, name)
+  const other = savedFittings.findNamed(item.shipId, name)
   if (other && other.id !== item.id)
     return (renameError.value = `Another ${item.ship.name} fitting already has this name.`)
   try {
-    await rename(item.id, name)
+    await savedFittings.rename(item.id, name)
     renaming.value = null
   } catch (err) {
     renameError.value = err.message

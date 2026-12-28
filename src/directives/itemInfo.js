@@ -1,17 +1,15 @@
-import { shallowRef } from 'vue'
+import { useHoveredItemStore } from '../stores/hoveredItem.js'
 
-/** What the mouse is over: { kind: 'weapon' | 'wing' | 'hullmod', id, ship, fit, builtIn, x, y }, or null. */
-export const hovered = shallowRef(null)
-
+// The element whose item is showing.
 let owner = null
 const show = (el, event) => {
   if (!el.itemInfo?.id) return
   owner = el
-  hovered.value = { ...el.itemInfo, x: event.clientX, y: event.clientY }
+  useHoveredItemStore().item = { ...el.itemInfo, x: event.clientX, y: event.clientY }
 }
 export const hideItemInfo = () => {
   owner = null
-  hovered.value = null
+  useHoveredItemStore().item = null
 }
 const hideFor = (el) => owner === el && hideItemInfo()
 
@@ -21,7 +19,9 @@ export const vItemInfo = {
     el.itemInfo = value
     el.addEventListener('mouseenter', (event) => show(el, event))
     el.addEventListener('mousemove', (event) => {
-      if (owner === el) hovered.value = { ...hovered.value, x: event.clientX, y: event.clientY }
+      if (owner !== el) return
+      const hovered = useHoveredItemStore()
+      hovered.item = { ...hovered.item, x: event.clientX, y: event.clientY }
     })
     el.addEventListener('mouseleave', () => hideFor(el))
     // Get out of the way of a click, such as one that opens a list.
@@ -30,8 +30,10 @@ export const vItemInfo = {
   updated(el, { value }) {
     el.itemInfo = value
     // The page redraws often, so only react when the item itself changed.
-    if (owner !== el || value?.id === hovered.value.id) return
-    if (value?.id) hovered.value = { ...value, x: hovered.value.x, y: hovered.value.y }
+    if (owner !== el) return
+    const hovered = useHoveredItemStore()
+    if (value?.id === hovered.item.id) return
+    if (value?.id) hovered.item = { ...value, x: hovered.item.x, y: hovered.item.y }
     else hideItemInfo()
   },
   beforeUnmount: hideFor,

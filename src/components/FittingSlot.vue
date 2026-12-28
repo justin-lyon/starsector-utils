@@ -1,5 +1,5 @@
 <script setup>
-import { vItemInfo } from '../composables/useItemInfo.js'
+import { vItemInfo } from '../directives/itemInfo.js'
 import ItemImage from './ItemImage.vue'
 import ItemSelect from './ItemSelect.vue'
 

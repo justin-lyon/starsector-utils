@@ -5,14 +5,8 @@ import './reset.css'
 import 'vuetify/styles'
 import './style.css'
 import { createApp } from 'vue'
-import {
-  getSetup,
-  listDrafts,
-  listFavoriteShips,
-  listFittings,
-  listFleets,
-  loadGameData,
-} from './api/backend.js'
+import { createPinia } from 'pinia'
+import { getSetup, loadGameData } from './api/backend.js'
 import { vuetify } from './plugins/vuetify.js'
 import { logError, logUncaughtErrors } from './utils/log.js'
 import { KEEP_OLD_DATA, addGameData, startup } from './utils/startup.js'
@@ -33,21 +27,16 @@ async function start() {
     return open(SetupView, { installFolder, canSkip: ready }).mount('#app')
   }
 
-  const [gameData, savedFittings, drafts, favoriteShips, fleets] = await Promise.all([
-    loadGameData(),
-    listFittings(),
-    listDrafts(),
-    listFavoriteShips(),
-    listFleets(),
-  ])
-  addGameData(gameData)
-  Object.assign(startup, { savedFittings, drafts, favoriteShips, fleets })
-  // These use the data above as soon as they load, so they come after it.
-  const [{ default: App }, { default: router }] = await Promise.all([
+  addGameData(await loadGameData())
+  // These use the game data as soon as they load, so they come after it.
+  const [{ default: App }, { default: router }, { loadStores }] = await Promise.all([
     import('./App.vue'),
     import('./router/index.js'),
+    import('./stores/index.js'),
   ])
-  open(App).use(router).mount('#app')
+  const pinia = createPinia()
+  await loadStores(pinia)
+  open(App).use(pinia).use(router).mount('#app')
 }
 
 start().catch(async (err) => {

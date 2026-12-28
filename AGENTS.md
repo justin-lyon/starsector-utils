@@ -31,7 +31,9 @@ In `src-tauri`, run `cargo test`, `cargo fmt` and `cargo clippy --all-targets --
 | --- | --- |
 | `src/api/backend.js` | Every call from Vue to Rust |
 | `src/router/index.js` | Pages. Add one to `pages` and it appears on Home and in the navigation tray, in alphabetical order |
-| `src/views`, `src/components`, `src/composables` | Pages, their parts, and shared state |
+| `src/views`, `src/components` | Pages and their parts |
+| `src/stores` | Pinia stores, for state that more than one page or component uses. `index.js` loads the ones kept in the database |
+| `src/composables`, `src/directives` | The fitting in progress, and the details shown when hovering over an item |
 | `src/utils` | Searches, fitting rules, flux and labels |
 | `src-tauri/src/commands` | What Vue can ask for |
 | `src-tauri/src/db.rs`, `src-tauri/migrations` | The SQLite database: settings, fittings, fleets and favorites |
@@ -49,7 +51,9 @@ The app keeps its data outside the repository:
 
 ## Easy to get wrong
 
-- `main.js` loads the player's data into `utils/startup.js` before it imports any page. Modules that read `startup` can't be imported earlier.
+- `main.js` loads the game data into `utils/startup.js` before it imports any page or store. Modules that read `startup` can't be imported earlier.
+- The game data isn't in a store because it never changes while the app is open.
+- Use a store as `fleets.list`, not `const { list } = useFleetsStore()`, which would stop following changes.
 - The window is created in `lib.rs` after the database opens, not by `tauri.conf.json`.
 - If the shape of the imported data changes, raise `DATA_VERSION` in `src-tauri/src/game/mod.rs`, so that the app imports again.
 - Which hullmods suit which ships is written in game code, so `src/utils/fitting.js` has those rules copied by hand. `src-tauri/src/game/hullmods.rs` has its own wording for a few descriptions, for the same reason.

@@ -1,10 +1,11 @@
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue'
-import { hovered } from '../composables/useItemInfo.js'
+import { useHoveredItemStore } from '../stores/hoveredItem.js'
 import { itemInfo } from '../utils/itemInfo.js'
 import ItemImage from './ItemImage.vue'
 
-const info = computed(() => hovered.value && itemInfo(hovered.value))
+const hovered = useHoveredItemStore()
+const info = computed(() => hovered.item && itemInfo(hovered.item))
 const box = ref(null)
 const place = ref({ left: '0px', top: '0px', visibility: 'hidden' })
 
@@ -13,11 +14,11 @@ const EDGE = 8
 
 // Sits beside the cursor, and moves to its other side near an edge of the window.
 watch(
-  hovered,
+  () => hovered.item,
   async () => {
     await nextTick()
-    if (!box.value || !hovered.value) return
-    const { x, y } = hovered.value
+    if (!box.value || !hovered.item) return
+    const { x, y } = hovered.item
     const { offsetWidth: width, offsetHeight: height } = box.value
     const fitsRight = x + GAP + width + EDGE <= window.innerWidth
     const fitsLeft = x - GAP - width >= EDGE

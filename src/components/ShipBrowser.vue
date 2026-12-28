@@ -1,7 +1,7 @@
 <script setup>
 import { computed, nextTick, ref } from 'vue'
 import { mdiSortAscending, mdiSortDescending } from '@mdi/js'
-import { useFavoriteShips } from '../composables/useFavoriteShips.js'
+import { useFavoritesStore } from '../stores/favorites.js'
 import { ships } from '../utils/ships.js'
 import {
   HULL_SIZES,
@@ -24,7 +24,7 @@ const props = defineProps({
   favorites: Boolean,
 })
 
-const { isFavorite } = useFavoriteShips()
+const favoriteShips = useFavoritesStore()
 const newFilters = props.favorites ? favoriteFilters : blankFilters
 const filters = ref(newFilters())
 const sortBy = ref('name')
@@ -38,7 +38,7 @@ const sorts = [
   ...Object.entries(STATS).map(([value, title]) => ({ value, title })),
 ]
 
-const listed = computed(() => (props.favorites ? ships.filter(isFavorite) : ships))
+const listed = computed(() => (props.favorites ? ships.filter(favoriteShips.has) : ships))
 const visibleShips = computed(() =>
   listed.value.filter((s) => filters.value.showHidden || !s.hidden),
 )

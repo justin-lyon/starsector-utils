@@ -1,8 +1,8 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { mdiPlus } from '@mdi/js'
-import { useFleets } from '../composables/useFleets.js'
-import { useSavedFittings } from '../composables/useSavedFittings.js'
+import { useFleetsStore } from '../stores/fleets.js'
+import { useSavedFittingsStore } from '../stores/savedFittings.js'
 import { blankSavedFilters, describeSaved, searchSaved, sortSaved } from '../utils/savedSearch.js'
 import ShipCount from './ShipCount.vue'
 import ShipImage from './ShipImage.vue'
@@ -11,13 +11,13 @@ import ShipImage from './ShipImage.vue'
 const props = defineProps({ fleet: { type: Object, required: true } })
 const open = defineModel({ type: Boolean })
 
-const { addFitting, setCount } = useFleets()
-const { saved } = useSavedFittings()
+const fleets = useFleetsStore()
+const savedFittings = useSavedFittingsStore()
 const text = ref('')
 const error = ref('')
 watch(open, (now) => now && (text.value = error.value = ''))
 
-const all = computed(() => sortSaved(saved.value.map(describeSaved).filter(Boolean), 'name'))
+const all = computed(() => sortSaved(savedFittings.list.map(describeSaved).filter(Boolean), 'name'))
 const results = computed(() => searchSaved(all.value, { ...blankSavedFilters(), text: text.value }))
 const countOf = (item) => props.fleet.fittings.find((f) => f.id === item.id)?.count ?? 0
 
@@ -95,7 +95,7 @@ async function change(action) {
               v-if="countOf(item)"
               :name="item.name"
               :count="countOf(item)"
-              @change="(n) => change(() => setCount(fleet.id, item.id, n))"
+              @change="(n) => change(() => fleets.setCount(fleet.id, item.id, n))"
             />
             <v-btn
               v-else
@@ -104,7 +104,7 @@ async function change(action) {
               size="small"
               :prepend-icon="mdiPlus"
               :aria-label="`Add ${item.name}`"
-              @click="change(() => addFitting(fleet.id, item.id))"
+              @click="change(() => fleets.addFitting(fleet.id, item.id))"
               >Add</v-btn
             >
           </li>

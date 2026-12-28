@@ -2,8 +2,8 @@
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { mdiDeleteOutline, mdiPencilOutline, mdiPlus } from '@mdi/js'
-import { useFleets } from '../composables/useFleets.js'
-import { useSavedFittings } from '../composables/useSavedFittings.js'
+import { useFleetsStore } from '../stores/fleets.js'
+import { useSavedFittingsStore } from '../stores/savedFittings.js'
 import { fleetItems, fleetSummary } from '../utils/savedSearch.js'
 import FleetDialog from '../components/FleetDialog.vue'
 import NoticeBar from '../components/NoticeBar.vue'
@@ -12,12 +12,12 @@ import ShipImage from '../components/ShipImage.vue'
 const MAX_PICTURES = 6
 
 const router = useRouter()
-const { fleets, remove } = useFleets()
-const { find } = useSavedFittings()
+const fleets = useFleetsStore()
+const savedFittings = useSavedFittingsStore()
 const notice = ref(null)
 
 const cards = computed(() =>
-  fleets.value.map((fleet) => ({ ...fleet, items: fleetItems(fleet, find) })),
+  fleets.list.map((fleet) => ({ ...fleet, items: fleetItems(fleet, savedFittings.find) })),
 )
 
 const editing = ref(false)
@@ -38,7 +38,7 @@ async function tryTo(action) {
 }
 const removeWithUndo = (fleet) =>
   tryTo(async () => {
-    const undo = await remove(fleet.id)
+    const undo = await fleets.remove(fleet.id)
     notice.value = {
       text: `Deleted “${fleet.name}”. Its fittings are still saved.`,
       action: 'Undo',
