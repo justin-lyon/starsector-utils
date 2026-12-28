@@ -1,7 +1,7 @@
 {
   "name": "starsector-utils",
   "private": true,
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Tools for planning a Starsector campaign",
   "license": "BSD-3-Clause",
   "type": "module",

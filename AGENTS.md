@@ -23,7 +23,7 @@ For people and coding agents. A Tauri 2 desktop app: Rust for files and storage,
 | `npm run check:files` | Checks that Git isn't tracking any game files |
 | `npm run tauri icon app-icon.svg` | Makes the icons again |
 
-In `src-tauri`, run `cargo test`, `cargo fmt` and `cargo clippy --all-targets -- -D warnings`. GitHub runs all the checks on pull requests and pushes to `main`.
+In `src-tauri`, run `cargo test`, `cargo fmt` and `cargo clippy --all-targets -- -D warnings`. GitHub runs all the checks on pull requests, and one can't be merged into `main` until they pass. They don't run again after that.
 
 ## Where things are
 
@@ -65,8 +65,8 @@ The app keeps its data outside the repository:
 
 The version in `package.json` is the app's only version number.
 
-1. Run `npm version patch --no-git-tag-version` (or `minor`), and merge it into `main`.
-2. On GitHub, run the **Release** action from `main`. It runs the tests, then builds every installer into a draft.
+1. In a pull request, run `npm version patch --no-git-tag-version` (or `minor`), and merge it into `main`.
+2. On GitHub, run the **Release** action on `main`, the only branch it works on. It builds every installer into a draft.
 3. Try the draft's installers, then publish it. GitHub makes the tag, and everyone's app offers the update.
 
 **Build Windows**, **Build macOS** and **Build Linux** make an installer to try without releasing it. It's under **Artifacts** on the finished run.
