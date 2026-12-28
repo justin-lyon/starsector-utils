@@ -8,10 +8,10 @@ import {
   fitFromLoadout,
   fitProblems,
   fluxLimit,
-  fluxStats,
   hullmodById,
   loadouts,
   openBays,
+  overBudget,
   pointsUsed,
   slotAccepts,
 } from '../src/utils/fitting.js'
@@ -56,6 +56,7 @@ test('every preset in the game loads whole and within budget', needsGame, () => 
       .filter((id) => slots.has(id))
     assert.deepEqual(Object.keys(loaded.weapons).sort(), expected.sort(), l.id)
     assert.equal(loaded.wings.length, l.wings.length, l.id)
+    assert.equal(overBudget(s, loaded), 0, l.id)
     assert.deepEqual(
       fitProblems(s, loaded).filter((p) => !p.includes('normal limit')),
       [],
@@ -64,7 +65,7 @@ test('every preset in the game loads whole and within budget', needsGame, () => 
   }
 })
 
-test('points and flux add up', needsGame, () => {
+test('points add up', needsGame, () => {
   const wolf = ship('wolf')
   const f = fit({
     weapons: { 'WS 001': 'taclaser' },
@@ -75,9 +76,9 @@ test('points and flux add up', needsGame, () => {
   })
   const used = pointsUsed(wolf, f)
   assert.deepEqual([used.hullmods, used.flux, used.total], [8, 15, 8 + 15 + used.weapons])
-  assert.deepEqual(fluxStats(wolf, f), { capacity: 3250, dissipation: 250 })
-  assert.match(
-    fitProblems(
+  assert.equal(overBudget(wolf, f), 0)
+  assert.ok(
+    overBudget(
       wolf,
       fit({
         hullmods: [
@@ -92,21 +93,15 @@ test('points and flux add up', needsGame, () => {
           'hardened_subsystems',
         ],
       }),
-    )[0],
-    /Over budget/,
+    ) > 0,
   )
 })
 
 test('hullmod restrictions', needsGame, () => {
   assert.equal(problem('wolf', 'heavyarmor'), null)
-  assert.match(problem('paragon', 'safetyoverrides'), /capital/)
-  assert.match(problem('afflictor', 'hardenedshieldemitter'), /no shields/)
+  assert.match(problem('brawler_pather', 'safetyoverrides'), /comes with/)
   assert.match(problem('wolf', 'phase_anchor'), /phase ships/)
   assert.match(problem('wolf', 'dedicated_targeting_core'), /hull size/)
-  assert.match(
-    problem('conquest', 'targetingunit', { hullmods: ['dedicated_targeting_core'] }),
-    /Dedicated Targeting Core/,
-  )
   assert.match(
     problem('wolf', 'expanded_cargo_holds', {
       hullmods: ['augmentedengines', 'additional_berthing'],

@@ -135,7 +135,7 @@ function wingInfo(w) {
   }
 }
 
-function hullmodInfo(m, { ship, fit, builtIn, comesWithShip }) {
+function hullmodInfo(m, { ship, builtIn, comesWithShip }) {
   const costs = Object.values(m.cost)
   const installable = costs.some(Boolean)
   const cost = ship && installable && !comesWithShip ? (builtIn ? 0 : hullmodCost(ship, m)) : null
@@ -149,7 +149,7 @@ function hullmodInfo(m, { ship, fit, builtIn, comesWithShip }) {
       ['Ordnance Points', cost],
       ['By Hull Size', installable ? costs.join(' / ') : null],
     ]),
-    problem: ship && fit && !comesWithShip ? hullmodProblem(ship, fit, m) : null,
+    problem: ship && !comesWithShip ? hullmodProblem(ship, m) : null,
     text: m.description ?? m.summary,
     builtInText: m.sModDescription,
     builtIn,

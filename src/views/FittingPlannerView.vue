@@ -233,6 +233,13 @@ onActivated(setTitle)
             >
               {{ left < 0 ? `${-left} over budget` : `${left} left` }}
             </p>
+            <p
+              v-if="left < 0"
+              class="muted text-body-small mt-1"
+              role="status"
+            >
+              It can’t be saved, exported or added to a fleet until it’s within budget.
+            </p>
           </section>
 
           <FluxPanel
@@ -296,6 +303,7 @@ onActivated(setTitle)
             variant="tonal"
             color="primary"
             :prepend-icon="mdiContentSaveOutline"
+            :disabled="left < 0"
             @click="saving = true"
             >Save</v-btn
           >
@@ -303,6 +311,7 @@ onActivated(setTitle)
             variant="text"
             color="primary"
             :prepend-icon="mdiPlaylistPlus"
+            :disabled="left < 0"
             @click="addToFleet"
             >Add to Fleet</v-btn
           >
@@ -310,6 +319,7 @@ onActivated(setTitle)
             variant="text"
             color="primary"
             :prepend-icon="mdiExportVariant"
+            :disabled="left < 0"
             @click="exporting = true"
             >Export</v-btn
           >

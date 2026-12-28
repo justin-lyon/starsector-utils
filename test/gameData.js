@@ -25,7 +25,8 @@ const found = existsSync(path.join(folder, 'ships.json'))
 if (found) {
   const read = (name) => JSON.parse(readFileSync(path.join(folder, `${name}.json`), 'utf8'))
   startup.gameVersion = '2.0a'
-  addGameData({ ships: read('ships'), fittings: read('fittings'), hullmods: read('hullmods') })
+  const [ships, fittings, hullmods] = ['ships', 'fittings', 'hullmods'].map(read)
+  addGameData({ ships, fittings, hullmods, limits: { builtIn: 2, logistics: 2 } })
 }
 
 /** Give this to a test that needs the game's data. */

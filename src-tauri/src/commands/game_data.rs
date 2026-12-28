@@ -72,7 +72,7 @@ pub async fn set_install_folder(app: AppHandle, folder: PathBuf) -> Result<Summa
     Ok(summary)
 }
 
-/// The imported ships, fittings and hullmods, as one JSON object.
+/// The imported ships, fittings, hullmods and limits, as one JSON object.
 #[tauri::command]
 pub async fn load_game_data(app: AppHandle) -> Result<Response> {
     Ok(Response::new(library(&app)?.read()?))

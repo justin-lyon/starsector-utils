@@ -29,6 +29,8 @@ pub struct Source {
     pub systems: Vec<Row>,
     pub weapons: Vec<Row>,
     pub descriptions: Vec<Row>,
+    /// The game's settings.json, or null if it can't be read.
+    pub settings: Value,
     /// Java source by class name, such as "HeavyArmor".
     pub classes: HashMap<String, String>,
     pub warnings: Vec<String>,
@@ -93,10 +95,18 @@ impl Source {
             systems: table("shipsystems/ship_systems.csv")?,
             weapons: table("weapons/weapon_data.csv")?,
             descriptions: table("strings/descriptions.csv")?,
+            settings: Value::Null,
             classes: HashMap::new(),
             warnings: vec![],
         };
         source.warnings = warnings;
+        match read_text(&data.join("config/settings.json"))
+            .map_err(|error| error.to_string())
+            .and_then(|text| loose_json::parse(&text))
+        {
+            Ok(settings) => source.settings = settings,
+            Err(error) => (source.warnings).push(format!("Skipped settings.json: {error}")),
+        }
         source.read_classes(core, &data);
         Ok(source)
     }

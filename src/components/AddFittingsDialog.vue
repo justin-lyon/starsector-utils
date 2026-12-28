@@ -88,7 +88,9 @@ async function change(action) {
             <div class="text">
               <h3 class="text-title-medium">{{ item.name }}</h3>
               <p class="muted text-body-small">
-                {{ item.ship.name }} · {{ item.points }} / {{ item.ship.stats.ordnancePoints }} OP
+                {{ item.ship.name }} · {{ item.points }} / {{ item.ship.stats.ordnancePoints }} OP{{
+                  item.over ? ' · Over budget' : ''
+                }}
               </p>
             </div>
             <ShipCount
@@ -104,6 +106,7 @@ async function change(action) {
               size="small"
               :prepend-icon="mdiPlus"
               :aria-label="`Add ${item.name}`"
+              :disabled="item.over > 0"
               @click="change(() => fleets.addFitting(fleet.id, item.id))"
               >Add</v-btn
             >

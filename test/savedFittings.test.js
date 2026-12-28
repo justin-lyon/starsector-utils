@@ -74,6 +74,19 @@ test('import copes with unknown ships, unknown items and wrong types', needsGame
   ])
 })
 
+test('fittings over budget aren’t imported', needsGame, () => {
+  const over = { ...emptyFit(), hullmods: ['safetyoverrides', 'heavyarmor', 'fluxdistributor'] }
+  for (const id of ['hardenedshieldemitter', 'targetingunit', 'missleracks', 'fluxcoil'])
+    over.hullmods.push(id)
+  over.vents = over.capacitors = 10
+  const wolf = (name, fit) => ({ name, shipId: 'wolf', fit })
+  const { fittings, overBudget } = decodeFittings(
+    encodeFittings([wolf('Too much', over), wolf('Fine', emptyFit())]),
+  )
+  assert.deepEqual([fittings.map((f) => f.name), overBudget], [['Fine'], 1])
+  assert.ok(describeSaved({ id: '1', savedAt: 1, ...wolf('Too much', over) }).over > 0)
+})
+
 test('saved fittings are found by words, hull and hullmods', needsGame, () => {
   const save = (id, shipId, name, changes) =>
     describeSaved({

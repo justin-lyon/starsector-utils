@@ -38,7 +38,7 @@ const addedMods = (item) => [
           {{ item.ship.name }} · {{ HULL_SIZES[item.ship.size] }}
         </p>
         <p class="text-body-medium num">
-          <span :class="{ over: item.points > item.ship.stats.ordnancePoints }"
+          <span :class="{ over: item.over }"
             >{{ item.points }} / {{ item.ship.stats.ordnancePoints }} OP</span
           >
           <span class="muted">
@@ -71,6 +71,13 @@ const addedMods = (item) => [
           {{ hullmodById.get(m.id).name }}<template v-if="m.builtIn"> (built in)</template>
         </v-chip>
       </div>
+      <p
+        v-if="item.over"
+        class="over text-body-small"
+      >
+        Over budget by {{ plural(item.over, 'ordnance point') }}. Open it to fix that before you
+        export it or add it to a fleet.
+      </p>
       <p
         v-if="item.problems.length"
         class="over text-body-small"

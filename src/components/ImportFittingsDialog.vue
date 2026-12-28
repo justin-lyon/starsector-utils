@@ -16,12 +16,14 @@ const count = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`
 
 async function submit() {
   try {
-    const { fittings, unknownShips, leftOut } = decodeFittings(code.value ?? '')
+    const { fittings, unknownShips, overBudget, leftOut } = decodeFittings(code.value ?? '')
     if (!fittings.length)
       throw new Error(
-        unknownShips
-          ? 'These fittings are for ships that aren’t in your game data.'
-          : 'There are no fittings in this string.',
+        overBudget
+          ? 'There’s nothing to import, because it’s over budget on ordnance points.'
+          : unknownShips
+            ? 'These fittings are for ships that aren’t in your game data.'
+            : 'There are no fittings in this string.',
       )
     const { added, existing } = await savedFittings.addAll(fittings)
     const message = [
@@ -38,6 +40,7 @@ async function submit() {
       leftOut
         ? `Left out ${count(leftOut, 'item')} that your game data doesn’t have or that don’t fit.`
         : '',
+      overBudget ? `Skipped ${count(overBudget, 'fitting')} over budget.` : '',
       unknownShips ? `Skipped ${count(unknownShips, 'fitting')} for unknown ships.` : '',
     ]
     emit('imported', { added, existing, message: message.filter(Boolean).join(' ') })

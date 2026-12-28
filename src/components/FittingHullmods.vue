@@ -2,11 +2,12 @@
 import { computed } from 'vue'
 import { mdiClose, mdiHammerWrench } from '@mdi/js'
 import {
-  MAX_S_MODS,
   addHullmodProblem,
   hullmodById,
   hullmodCost,
+  hullmodProblem,
   hullmods,
+  limits,
 } from '../utils/fitting.js'
 import { vItemInfo } from '../directives/itemInfo.js'
 import ItemImage from './ItemImage.vue'
@@ -30,15 +31,15 @@ const choices = (builtIn) =>
       cost: builtIn ? 0 : hullmodCost(props.ship, m),
       layers: [m.sprite],
       problem: addHullmodProblem(props.ship, fit.value, m, builtIn),
+      never: Boolean(hullmodProblem(props.ship, m)),
     }))
-    // Ones that can be added first; the rest say why not.
-    .sort((a, b) => Boolean(a.problem) - Boolean(b.problem) || a.title.localeCompare(b.title))
+    // Ones this ship can never have go last. The rest keep their places while the list is open.
+    .sort((a, b) => a.never - b.never || a.title.localeCompare(b.title))
 const normal = computed(() => choices(false))
 const builtIn = computed(() => choices(true))
 
-const add = (id) => id && fit.value.hullmods.push(id)
+const add = (id) => fit.value.hullmods.push(id)
 function buildIn(id) {
-  if (!id) return
   fit.value.hullmods = fit.value.hullmods.filter((m) => m !== id)
   fit.value.sMods.push(id)
 }
@@ -50,6 +51,16 @@ const canBuildIn = (id) => !addHullmodProblem(props.ship, fit.value, hullmodById
   <div>
     <section aria-label="Hullmods">
       <h2 class="text-title-large mb-3">Hullmods</h2>
+      <!-- Above the ones chosen, so that it doesn't move while adding several. -->
+      <ItemSelect
+        label="Add Hullmods"
+        placeholder="Search hullmods"
+        :items="normal"
+        :info="info"
+        :clearable="false"
+        adding
+        @add="add"
+      />
       <ul class="list">
         <li
           v-for="id in fit.hullmods"
@@ -81,15 +92,6 @@ const canBuildIn = (id) => !addHullmodProblem(props.ship, fit.value, hullmodById
           />
         </li>
       </ul>
-      <ItemSelect
-        :key="`mod-${fit.hullmods.length}-${fit.sMods.length}`"
-        label="Add Hullmod"
-        placeholder="Search hullmods"
-        :items="normal"
-        :info="info"
-        :clearable="false"
-        @update:model-value="add"
-      />
     </section>
 
     <section
@@ -97,11 +99,22 @@ const canBuildIn = (id) => !addHullmodProblem(props.ship, fit.value, hullmodById
       aria-label="Built-in hullmods"
     >
       <h2 class="text-title-large">
-        Built-in Hullmods <span class="muted num">{{ fit.sMods.length }} of {{ MAX_S_MODS }}</span>
+        Built-in Hullmods
+        <span class="muted num">{{ fit.sMods.length }} of {{ limits.builtIn }}</span>
       </h2>
       <p class="muted text-body-medium mb-3">
         Built in with a story point, these cost no ordnance points.
       </p>
+      <ItemSelect
+        v-if="fit.sMods.length < limits.builtIn"
+        label="Add Built-in Hullmods"
+        placeholder="Search hullmods"
+        :items="builtIn"
+        :info="(id) => info(id, { builtIn: true })"
+        :clearable="false"
+        adding
+        @add="buildIn"
+      />
       <ul class="list">
         <li
           v-for="id in fit.sMods"
@@ -135,16 +148,6 @@ const canBuildIn = (id) => !addHullmodProblem(props.ship, fit.value, hullmodById
           <span class="muted text-body-small">Comes with the ship</span>
         </li>
       </ul>
-      <ItemSelect
-        v-if="fit.sMods.length < MAX_S_MODS"
-        :key="`smod-${fit.hullmods.length}-${fit.sMods.length}`"
-        label="Add Built-in Hullmod"
-        placeholder="Search hullmods"
-        :items="builtIn"
-        :info="(id) => info(id, { builtIn: true })"
-        :clearable="false"
-        @update:model-value="buildIn"
-      />
     </section>
   </div>
 </template>

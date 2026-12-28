@@ -25,7 +25,7 @@ use crate::error::{Error, Result};
 use source::Source;
 
 /// Raise this when the imported files change shape, so older imports get rebuilt.
-const DATA_VERSION: &str = "2";
+const DATA_VERSION: &str = "3";
 const SHIP_TABLE: &str = "data/hulls/ship_data.csv";
 
 /// The folder holding the game's `data` and `graphics`. It's inside the install
@@ -93,7 +93,7 @@ pub struct Summary {
     pub warnings: Vec<String>,
 }
 
-/// The app's copy of the game's data: three JSON files and a folder of pictures.
+/// The app's copy of the game's data: four JSON files and a folder of pictures.
 pub struct Library {
     folder: PathBuf,
 }
@@ -123,14 +123,15 @@ impl Library {
         fs::read_to_string(self.folder.join("game-version")).ok()
     }
 
-    /// All three files as one JSON object, without taking the time to understand them.
+    /// All four files as one JSON object, without taking the time to understand them.
     pub fn read(&self) -> Result<String> {
         let part = |name: &str| fs::read_to_string(self.folder.join(name));
         Ok(format!(
-            r#"{{"ships":{},"fittings":{},"hullmods":{}}}"#,
+            r#"{{"ships":{},"fittings":{},"hullmods":{},"limits":{}}}"#,
             part("ships.json")?,
             part("fittings.json")?,
-            part("hullmods.json")?
+            part("hullmods.json")?,
+            part("limits.json")?
         ))
     }
 
@@ -191,6 +192,8 @@ fn build(core: &Path, to: &Path) -> Result<Summary> {
     fs::write(to.join("ships.json"), serde_json::to_vec(&ships)?)?;
     fs::write(to.join("fittings.json"), serde_json::to_vec(&fittings)?)?;
     fs::write(to.join("hullmods.json"), serde_json::to_vec(&hullmods)?)?;
+    let limits = hullmods::limits(&source);
+    fs::write(to.join("limits.json"), serde_json::to_vec(&limits)?)?;
 
     let sprites: BTreeSet<&str> = (ships.iter().map(|s| &s.sprite))
         .chain(

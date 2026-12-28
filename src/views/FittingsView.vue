@@ -31,6 +31,8 @@ const sortBy = ref('savedAt')
 const notice = ref(null)
 
 const all = computed(() => savedFittings.list.map(describeSaved).filter(Boolean))
+// Ones over budget can't be exported or added to a fleet.
+const exportable = computed(() => results.value.filter((s) => !s.over))
 const unknown = computed(() => savedFittings.list.length - all.value.length)
 const options = computed(() => savedOptions(all.value))
 const results = computed(() => sortSaved(searchSaved(all.value, filters.value), sortBy.value))
@@ -111,13 +113,13 @@ async function finishRename() {
           >Import</v-btn
         >
         <v-btn
-          v-if="results.length"
+          v-if="exportable.length"
           variant="tonal"
           color="primary"
           :prepend-icon="mdiExportVariant"
-          @click="openExport(results)"
+          @click="openExport(exportable)"
         >
-          {{ filtered ? `Export These ${results.length}` : 'Export All' }}
+          {{ filtered ? `Export These ${exportable.length}` : 'Export All' }}
         </v-btn>
       </div>
     </div>
@@ -199,6 +201,7 @@ async function finishRename() {
             size="small"
             title="Add to Fleet"
             :aria-label="`Add ${item.name} to a fleet`"
+            :disabled="item.over > 0"
             @click="openAddToFleet(item)"
           />
           <v-btn
@@ -215,6 +218,7 @@ async function finishRename() {
             size="small"
             title="Export"
             :aria-label="`Export ${item.name}`"
+            :disabled="item.over > 0"
             @click="openExport([item])"
           />
           <v-btn

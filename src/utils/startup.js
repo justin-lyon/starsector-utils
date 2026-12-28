@@ -12,13 +12,15 @@ export const startup = {
   wings: [],
   loadouts: [],
   hullmods: [],
+  // How many hullmods can be built in, and how many logistics ones can be added.
+  limits: { builtIn: 2, logistics: 2 },
 }
 
 /** Set until the app closes, if the player chose to go on without importing an updated game. */
 export const KEEP_OLD_DATA = 'keep-old-data'
 
 /** Put the game data in its place, sorted by name. */
-export function addGameData({ ships, fittings, hullmods }) {
+export function addGameData({ ships, fittings, hullmods, limits }) {
   const byName = (a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id)
   Object.assign(startup, {
     ships: ships.sort(byName),
@@ -26,5 +28,6 @@ export function addGameData({ ships, fittings, hullmods }) {
     wings: fittings.wings.sort(byName),
     loadouts: fittings.loadouts.sort((a, b) => a.shipId.localeCompare(b.shipId) || byName(a, b)),
     hullmods: hullmods.sort(byName),
+    limits,
   })
 }

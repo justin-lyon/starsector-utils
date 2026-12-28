@@ -29,7 +29,7 @@ export const pickFolder = (startIn) =>
     title: 'Choose Your Starsector Folder',
     defaultPath: startIn ?? undefined,
   })
-/** { ships, fittings, hullmods } */
+/** { ships, fittings, hullmods, limits } */
 export const loadGameData = () => call('load_game_data')
 
 /** The campaigns in the Starsector folder: [{ id, character, level, location, gameDate, saved, modified }] */

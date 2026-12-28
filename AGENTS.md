@@ -34,7 +34,7 @@ In `src-tauri`, run `cargo test`, `cargo fmt` and `cargo clippy --all-targets --
 | `src/views`, `src/components` | Pages and their parts |
 | `src/stores` | Pinia stores, for state that more than one page or component uses. `index.js` loads the ones kept in the database |
 | `src/composables`, `src/directives` | The fitting in progress, and the details shown when hovering over an item |
-| `src/utils` | Searches, fitting rules, flux and labels |
+| `src/utils` | Searches, fitting rules and labels |
 | `src-tauri/src/commands` | What Vue can ask for |
 | `src-tauri/src/db.rs`, `src-tauri/migrations` | The SQLite database: settings, fittings, fleets and favorites |
 | `src-tauri/src/game` | Imports Starsector's data and pictures |
@@ -56,8 +56,9 @@ The app keeps its data outside the repository:
 - Use a store as `fleets.list`, not `const { list } = useFleetsStore()`, which would stop following changes.
 - The window is created in `lib.rs` after the database opens, not by `tauri.conf.json`.
 - If the shape of the imported data changes, raise `DATA_VERSION` in `src-tauri/src/game/mod.rs`, so that the app imports again.
-- Which hullmods suit which ships is written in game code, so `src/utils/fitting.js` has those rules copied by hand. `src-tauri/src/game/hullmods.rs` has its own wording for a few descriptions, for the same reason.
-- Flux figures leave out hullmods and skills. Weapon flux is an average over the whole firing cycle.
+- The Fitting Planner shows what's in the game's data, and leaves out what only the game's code knows, such as flux totals and which hullmods conflict. Copies of that code go out of date. `src/utils/fitting.js` has three exceptions, because fittings break without them: Heavy Ballistics Integration's discount, the bays from Converted Hangar and Converted Cargo Bay, and the most vents and capacitors for each hull size.
+- `src-tauri/src/game/hullmods.rs` has its own wording for a few descriptions that the import can't work out.
+- A fitting over its ordnance points is kept as a draft, but it can't be saved, exported, imported or added to a fleet.
 - `scripts/licenses.js` collects the libraries' licenses into `dist/licenses.txt` during `tauri build`, for Settings to show. The dev app doesn't have them.
 - Exported fittings start with `SSU1.`. People share them, so old ones have to keep working. The format is in `src/utils/fittingCode.js`.
 

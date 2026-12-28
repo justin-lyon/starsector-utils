@@ -4,6 +4,7 @@ import {
   fitProblems,
   hullmodById,
   isOtherVersion,
+  overBudget,
   pointsUsed,
   weaponById,
   wingById,
@@ -43,6 +44,7 @@ export function describeSaved(saved) {
     wings,
     hullmodIds,
     points: pointsUsed(ship, fit).total,
+    over: overBudget(ship, fit),
     problems: fitProblems(ship, fit),
     otherVersion: isOtherVersion(fit),
     text: [saved.name, ship.name, ship.designation, fit.gameVersion ?? '', ...names]

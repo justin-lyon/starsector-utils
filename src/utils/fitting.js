@@ -5,7 +5,7 @@
 // version it was made for, or null if that wasn't recorded.
 import { startup } from './startup.js'
 
-export const { weapons, wings, loadouts, hullmods } = startup
+export const { weapons, wings, loadouts, hullmods, limits } = startup
 
 const byId = (list) => new Map(list.map((item) => [item.id, item]))
 export const weaponById = byId(weapons)
@@ -14,10 +14,6 @@ export const hullmodById = byId(hullmods)
 
 /** Most vents, and most capacitors, by hull size. */
 export const MAX_FLUX = { FRIGATE: 10, DESTROYER: 20, CRUISER: 30, CAPITAL_SHIP: 50 }
-export const FLUX_PER_CAPACITOR = 200
-export const DISSIPATION_PER_VENT = 10
-export const MAX_S_MODS = 2
-export const MAX_LOGISTICS = 2
 export const MAX_NAME = 60
 
 export const emptyFit = () => ({
@@ -102,85 +98,24 @@ export function fluxLimit(ship, fit, key) {
   return Math.min(MAX_FLUX[ship.size], fit[key] + Math.max(0, left))
 }
 
-export const fluxStats = (ship, fit) => ({
-  capacity: ship.stats.fluxCapacity + fit.capacitors * FLUX_PER_CAPACITOR,
-  dissipation: ship.stats.fluxDissipation + fit.vents * DISSIPATION_PER_VENT,
-})
+/** How many ordnance points over its limit the ship is, or 0. */
+export const overBudget = (ship, fit) =>
+  Math.max(0, pointsUsed(ship, fit).total - ship.stats.ordnancePoints)
 
 // ---- Hullmods ----
-
-// Pairs the game won't allow together.
-const CONFLICTS = [
-  ['targetingunit', 'dedicated_targeting_core'],
-  ['targetingunit', 'advancedcore'],
-  ['targetingunit', 'distributed_fire_control'],
-  ['dedicated_targeting_core', 'advancedcore'],
-  ['dedicated_targeting_core', 'distributed_fire_control'],
-  ['advancedoptics', 'high_scatter_amp'],
-  ['frontemitter', 'adaptiveshields'],
-  ['frontshield', 'shield_shunt'],
-  ['safetyoverrides', 'fluxshunt'],
-]
-const NEEDS_SHIELD = [
-  'advancedshieldemitter',
-  'extendedshieldemitter',
-  'hardenedshieldemitter',
-  'stabilizedshieldemitter',
-  'frontemitter',
-  'adaptiveshields',
-  'shield_shunt',
-]
 
 export const isLogistics = (mod) => mod.categories.includes('Logistics')
 
 /**
- * Why this hullmod can't go on this ship as it's fitted now, or null if it can.
- * The rules come from the game's hullmod files. Some hullmods keep theirs in
- * compiled code, so a rare restriction could be missing here.
+ * Why this hullmod can't go on this ship, or null if it can. This only covers what the game's data
+ * says. Which hullmods conflict, or need a shield, is written in the game's code, so it isn't here.
  */
-export function hullmodProblem(ship, fit, mod) {
-  const capital = ship.size === 'CAPITAL_SHIP'
-  const shielded = ship.shield === 'OMNI' || ship.shield === 'FRONT'
+export function hullmodProblem(ship, mod) {
   const phase = ship.shield === 'PHASE'
   if (ship.hullmods.some((m) => m.id === mod.id)) return 'Already comes with this ship'
   if (hullmodCost(ship, mod) === 0) return 'Not available for this hull size'
   if (mod.tags.includes('phase') && !phase) return 'Only for phase ships'
   if (mod.tags.includes('non_phase') && phase) return 'Not for phase ships'
-
-  if (mod.id === 'frontshield') {
-    if (phase || ship.defense) return 'This ship can’t have shields'
-    if (shielded) return 'This ship already has shields'
-  }
-  if (NEEDS_SHIELD.includes(mod.id)) {
-    if (!shielded && !has(ship, fit, 'frontshield')) return 'This ship has no shields'
-    if (mod.id !== 'shield_shunt' && has(ship, fit, 'shield_shunt'))
-      return 'Shield Shunt removes the shields'
-  }
-  if (mod.id === 'frontemitter' && ship.shield !== 'OMNI')
-    return 'This ship already has front shields'
-  if (mod.id === 'adaptiveshields' && ship.shield === 'OMNI')
-    return 'This ship already has omni shields'
-
-  if (mod.id === 'safetyoverrides') {
-    if (capital) return 'Not for capital ships'
-    if (has(ship, fit, 'civgrade') && !has(ship, fit, 'militarized_subsystems'))
-      return 'Not for civilian ships'
-  }
-  if (mod.id === 'militarized_subsystems' && !has(ship, fit, 'civgrade'))
-    return 'Only for civilian ships'
-  if (
-    mod.id === 'converted_fighterbay' &&
-    (!ship.wings.length || ship.stats.fighterBays > ship.wings.length)
-  )
-    return 'Needs built-in fighter wings only'
-  if (mod.id === 'converted_hangar' && (ship.stats.fighterBays || has(ship, fit, 'converted_bay')))
-    return 'This ship already has fighter bays'
-
-  for (const pair of CONFLICTS) {
-    const other = pair[0] === mod.id ? pair[1] : pair[1] === mod.id ? pair[0] : null
-    if (other && has(ship, fit, other))
-      return `Doesn’t work with ${hullmodById.get(other)?.name ?? other}`
-  }
   return null
 }
 
@@ -191,30 +126,30 @@ const logisticsCount = (fit) =>
 export function addHullmodProblem(ship, fit, mod, builtIn) {
   if (fit.sMods.includes(mod.id) || (!builtIn && fit.hullmods.includes(mod.id)))
     return 'Already added'
-  const problem = hullmodProblem(ship, fit, mod)
+  const problem = hullmodProblem(ship, mod)
   if (problem) return problem
   if (builtIn) {
     if (mod.tags.includes('no_build_in')) return 'Can’t be built in'
-    if (fit.sMods.length >= MAX_S_MODS) return `Only ${MAX_S_MODS} can be built in`
-  } else if (isLogistics(mod) && logisticsCount(fit) >= MAX_LOGISTICS)
-    return `Only ${MAX_LOGISTICS} logistics hullmods allowed`
+    if (fit.sMods.length >= limits.builtIn) return `Only ${limits.builtIn} can be built in`
+  } else if (isLogistics(mod) && logisticsCount(fit) >= limits.logistics)
+    return `Only ${limits.logistics} logistics hullmods allowed`
   return null
 }
 
-/** Everything wrong with a fit, in words the player can act on. */
+/** Everything wrong with a fit apart from its ordnance points, in words the player can act on. */
 export function fitProblems(ship, fit) {
   const problems = []
-  const over = pointsUsed(ship, fit).total - ship.stats.ordnancePoints
-  if (over > 0) problems.push(`Over budget by ${over} ordnance ${over === 1 ? 'point' : 'points'}.`)
-  if (logisticsCount(fit) > MAX_LOGISTICS)
+  if (logisticsCount(fit) > limits.logistics)
     problems.push(
-      `Only ${MAX_LOGISTICS} logistics hullmods are allowed. Remove one or build one in.`,
+      `Only ${limits.logistics} logistics hullmods are allowed. Remove one or build one in.`,
     )
-  if (fit.sMods.length > MAX_S_MODS)
-    problems.push(`${fit.sMods.length} hullmods are built in. The normal limit is ${MAX_S_MODS}.`)
+  if (fit.sMods.length > limits.builtIn)
+    problems.push(
+      `${fit.sMods.length} hullmods are built in. The normal limit is ${limits.builtIn}.`,
+    )
   for (const id of [...fit.hullmods, ...fit.sMods]) {
     const mod = hullmodById.get(id)
-    const problem = mod && hullmodProblem(ship, fit, mod)
+    const problem = mod && hullmodProblem(ship, mod)
     if (problem)
       problems.push(`${mod.name}: ${problem.charAt(0).toLowerCase()}${problem.slice(1)}.`)
   }

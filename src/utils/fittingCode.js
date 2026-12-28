@@ -1,7 +1,7 @@
 // Turns fittings into a string that can be pasted anywhere, and back again.
 // The string is "SSU1." followed by compressed JSON in URL-safe base64.
 import { deflateSync, inflateSync, strFromU8, strToU8 } from 'fflate'
-import { cleanFit } from './fitting.js'
+import { cleanFit, overBudget } from './fitting.js'
 import { ships } from './ships.js'
 
 const PREFIX = 'SSU1.'
@@ -44,7 +44,8 @@ const countParts = (fit) =>
 /**
  * Read an exported string. Throws an error with a message for the player if
  * it can't be read. Returns the fittings, how many were for ships this copy
- * doesn't know, and how many weapons, fighters and hullmods had to be left out.
+ * doesn't know, how many were over budget, and how many weapons, fighters and
+ * hullmods had to be left out.
  */
 export function decodeFittings(code) {
   // Chat programs and emails often break a long string into lines.
@@ -60,7 +61,7 @@ export function decodeFittings(code) {
     throw new Error('This string is damaged or incomplete. Copy the whole string and try again.')
   }
 
-  const result = { fittings: [], unknownShips: 0, leftOut: 0 }
+  const result = { fittings: [], unknownShips: 0, overBudget: 0, leftOut: 0 }
   for (const item of list) {
     const ship = ships.find((s) => s.id === item?.s)
     if (!ship) {
@@ -78,6 +79,10 @@ export function decodeFittings(code) {
       gameVersion: item.g,
     }
     const fit = cleanFit(ship, raw)
+    if (overBudget(ship, fit)) {
+      result.overBudget++
+      continue
+    }
     result.leftOut += Math.max(0, countParts(raw) - countParts(fit))
     result.fittings.push({ name: fit.name || `${ship.name} Fitting`, shipId: ship.id, fit })
   }

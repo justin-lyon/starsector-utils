@@ -12,12 +12,21 @@ const props = defineProps({
   items: { type: Array, required: true },
   placeholder: { type: String, default: 'Empty' },
   clearable: { type: Boolean, default: true },
+  // Emits `add` for each item picked and stays open, instead of holding one item.
+  adding: Boolean,
 })
+const emit = defineEmits(['add'])
 const model = defineModel({ type: String, default: null })
 
 const rows = computed(() =>
   props.items.map((i) => ({ ...i, props: { disabled: Boolean(i.problem) } })),
 )
+// A list that takes several items stays open. It's always empty, so each pick is a new one.
+const NONE = []
+const choose = (value) => {
+  if (!props.adding) model.value = value
+  else if (value.length) emit('add', value.at(-1))
+}
 const search = (value, query, item) => {
   const raw = item?.raw ?? item
   return `${raw.title} ${raw.subtitle ?? ''}`.toLowerCase().includes(query.toLowerCase())
@@ -26,7 +35,9 @@ const search = (value, query, item) => {
 
 <template>
   <v-autocomplete
-    v-model="model"
+    :model-value="adding ? NONE : model"
+    :multiple="adding"
+    :clear-on-select="adding"
     :items="rows"
     :label="label"
     :placeholder="placeholder"
@@ -36,6 +47,7 @@ const search = (value, query, item) => {
     :custom-filter="search"
     @click="selectText"
     @focusin="selectText"
+    @update:model-value="choose"
   >
     <template #item="{ props: itemProps, item }">
       <v-list-item
