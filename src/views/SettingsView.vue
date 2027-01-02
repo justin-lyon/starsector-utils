@@ -38,7 +38,7 @@ import OpenSourceLicenses from '../components/OpenSourceLicenses.vue'
       border
     >
       <h2 class="text-title-large mb-1">Open-Source Licenses</h2>
-      <p class="muted mb-4">Starsector Utils is built with other people’s open-source libraries.</p>
+      <p class="muted mb-4">Mothballed is built with other people’s open-source libraries.</p>
       <OpenSourceLicenses />
     </v-card>
   </div>

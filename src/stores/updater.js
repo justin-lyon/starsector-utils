@@ -3,7 +3,7 @@ import { acceptHMRUpdate, defineStore } from 'pinia'
 import { findUpdate, restartApp } from '../api/backend.js'
 import { logError } from '../utils/log.js'
 
-export const RELEASES_PAGE = 'github.com/justin-lyon/starsector-utils/releases'
+export const RELEASES_PAGE = 'github.com/justin-lyon/mothballed/releases'
 
 /** Looks for a newer version of this app and installs it. */
 export const useUpdaterStore = defineStore('updater', () => {

@@ -28,7 +28,7 @@ test('refuses game files and data made from them', () => {
     'starfarer_obf.jar',
     'sounds/music.ogg',
     'src-tauri/icons/ships/wolf.png',
-    'starsector-utils.db',
+    'mothballed.db',
   ]) {
     assert.ok(problemWith(file, 1000), file)
   }

@@ -28,7 +28,7 @@ pub fn run() {
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
-            log::info!("Starsector Utils {}", app.package_info().version);
+            log::info!("Mothballed {}", app.package_info().version);
             if let Err(error) = open(app) {
                 log::error!("The app couldn't open: {error}");
                 explain(app.handle(), &error);
@@ -61,7 +61,13 @@ pub fn run() {
 /// Open the database, then the window. The window's commands all need the
 /// database, so `tauri.conf.json` leaves creating the window to this.
 fn open(app: &App) -> error::Result<()> {
-    let db = db::Database::open(&app.path().app_data_dir()?.join("starsector-utils.db"))?;
+    let folder = app.path().app_data_dir()?;
+    let file = folder.join("mothballed.db");
+    db::copy_from_starsector_utils(
+        &folder.with_file_name("io.jlyon.starsector-utils/starsector-utils.db"),
+        &file,
+    )?;
+    let db = db::Database::open(&file)?;
     app.manage(db);
     for config in &app.config().app.windows {
         WebviewWindowBuilder::from_config(app, config)?.build()?;
@@ -74,7 +80,7 @@ fn explain(app: &AppHandle, error: &error::Error) {
     let handle = app.clone();
     app.dialog()
         .message(error.to_string())
-        .title("Starsector Utils Can’t Open")
+        .title("Mothballed Can’t Open")
         .kind(MessageDialogKind::Error)
         .show(move |_| handle.exit(1));
 }
