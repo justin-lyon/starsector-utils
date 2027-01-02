@@ -1,6 +1,6 @@
 import { ref } from 'vue'
 import { acceptHMRUpdate, defineStore } from 'pinia'
-import { deleteFleet, listFleets, saveFleet } from '../api/backend.js'
+import { deleteFleet, listFleets, saveFleet, saveFleetOrder } from '../api/backend.js'
 
 export const MAX_FLEET_NAME = 60
 export const MAX_FLEET_DESCRIPTION = 500
@@ -8,23 +8,27 @@ export const MAX_COUNT = 99
 
 const sameName = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase()
 const byName = (a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id)
+// Where the player put them. Ones without a place come last, by name.
+const inOrder = (a, b) => (a.position ?? Infinity) - (b.position ?? Infinity) || byName(a, b)
 
 const wholeCount = (n) => Math.min(MAX_COUNT, Math.max(1, Math.round(n) || 1))
 
 /** The player's fleets, which are named groups of saved fittings. */
 export const useFleetsStore = defineStore('fleets', () => {
-  // By name: [{ id, name, description, fittings }].
+  // In order: [{ id, name, description, fittings, position }].
   // `fittings` is [{ id, count }]: a saved fitting's id, and how many ships use it.
   const list = ref([])
 
   async function load() {
-    list.value = (await listFleets()).sort(byName)
+    list.value = (await listFleets()).sort(inOrder)
   }
+
+  const send = (fleet) => saveFleet({ ...fleet, fittings: fleet.fittings.map((f) => ({ ...f })) })
 
   /** Store a fleet, then show it. If storing fails this throws, and the list stays as it was. */
   async function store(fleet) {
-    await saveFleet({ ...fleet, fittings: fleet.fittings.map((f) => ({ ...f })) })
-    list.value = [...list.value.filter((f) => f.id !== fleet.id), fleet].sort(byName)
+    await send(fleet)
+    list.value = [...list.value.filter((f) => f.id !== fleet.id), fleet].sort(inOrder)
     return fleet
   }
 
@@ -83,6 +87,61 @@ export const useFleetsStore = defineStore('fleets', () => {
     return store({ ...fleet, fittings: [...fleet.fittings, { id: fittingId, count: 1 }] })
   }
 
+  // Changes that show before they're stored: what was last stored, and how many are waiting.
+  const unstored = new Map()
+  /**
+   * Show a change at once, then store it. If that fails this throws, and what was last stored shows
+   * again. `key` says what's being changed, which can change again before it's stored.
+   */
+  async function showThenStore(key, { before, after, show, store }) {
+    const progress = unstored.get(key) ?? { stored: before, waiting: 0 }
+    unstored.set(key, progress)
+    progress.waiting++
+    show(after)
+    try {
+      await store(after)
+      progress.stored = after
+    } finally {
+      // Until the last one is done, a newer change is showing.
+      if (!--progress.waiting) {
+        unstored.delete(key)
+        show(progress.stored)
+      }
+    }
+  }
+
+  /**
+   * Put a fleet's fittings in this order, given as a list of their ids. Any that aren't in it, such
+   * as ones that can't be shown, keep their places.
+   */
+  async function reorder(id, order) {
+    const fleet = find(id)
+    const entries = new Map(fleet.fittings.map((f) => [f.id, f]))
+    const moved = order.filter((x) => entries.has(x))
+    const fittings = fleet.fittings.map((f) =>
+      order.includes(f.id) ? entries.get(moved.shift()) : f,
+    )
+    await showThenStore(id, {
+      before: fleet,
+      after: { ...fleet, fittings },
+      show: (shown) => (list.value = list.value.map((f) => (f.id === id ? shown : f))),
+      store: send,
+    })
+  }
+
+  /** Put the fleets themselves in this order, given as a list of all their ids. */
+  async function reorderFleets(order) {
+    await showThenStore('fleets', {
+      before: new Map(list.value.map((f) => [f.id, f.position])),
+      after: new Map(order.map((id, position) => [id, position])),
+      show: (positions) =>
+        (list.value = list.value
+          .map((f) => (positions.has(f.id) ? { ...f, position: positions.get(f.id) } : f))
+          .sort(inOrder)),
+      store: () => saveFleetOrder(order),
+    })
+  }
+
   /** Where a fitting is in a fleet, for putting it back later. */
   const placeOf = (fleet, fittingId) => {
     const position = fleet.fittings.findIndex((f) => f.id === fittingId)
@@ -132,6 +191,8 @@ export const useFleetsStore = defineStore('fleets', () => {
     addImported,
     addFitting,
     setCount,
+    reorder,
+    reorderFleets,
     removeFitting,
     remove,
     forgetFitting,

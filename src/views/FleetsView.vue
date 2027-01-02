@@ -1,10 +1,12 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
 import { useRouter } from 'vue-router'
 import { mdiDeleteOutline, mdiExportVariant, mdiImport, mdiPencilOutline, mdiPlus } from '@mdi/js'
+import { useSortable } from '../composables/useSortable.js'
 import { useFleetsStore } from '../stores/fleets.js'
 import { useSavedFittingsStore } from '../stores/savedFittings.js'
 import { fleetItems, fleetSummary, overNames } from '../utils/savedSearch.js'
+import DragHandle from '../components/DragHandle.vue'
 import ExportFittingsDialog from '../components/ExportFittingsDialog.vue'
 import FleetDialog from '../components/FleetDialog.vue'
 import ImportFittingsDialog from '../components/ImportFittingsDialog.vue'
@@ -58,6 +60,10 @@ const removeWithUndo = (fleet) =>
       run: () => tryTo(undo),
     }
   })
+
+const { move, moved } = useSortable(useTemplateRef('list'), cards, (order) =>
+  tryTo(() => fleets.reorderFleets(order)),
+)
 </script>
 
 <template>
@@ -112,10 +118,12 @@ const removeWithUndo = (fleet) =>
 
     <ul
       v-else
+      ref="list"
       class="list"
+      :class="{ sortable: cards.length > 1 }"
     >
       <li
-        v-for="fleet in cards"
+        v-for="(fleet, index) in cards"
         :key="fleet.id"
         class="card"
       >
@@ -163,6 +171,12 @@ const removeWithUndo = (fleet) =>
             >
           </div>
         </router-link>
+        <DragHandle
+          v-if="cards.length > 1"
+          class="corner"
+          :name="fleet.name"
+          @move="(step) => move(index, index + step)"
+        />
         <div class="tools">
           <v-btn
             :to="`/fleets/${fleet.id}`"
@@ -200,6 +214,12 @@ const removeWithUndo = (fleet) =>
         </div>
       </li>
     </ul>
+    <p
+      class="d-sr-only"
+      role="status"
+    >
+      {{ moved }}
+    </p>
 
     <FleetDialog
       v-model="editing"
@@ -250,6 +270,7 @@ const removeWithUndo = (fleet) =>
   gap: 14px;
 }
 .card {
+  position: relative;
   display: flex;
   flex-direction: column;
   border: 1px solid rgba(var(--v-theme-surface-variant), 0.6);
@@ -266,6 +287,14 @@ const removeWithUndo = (fleet) =>
   color: inherit;
   text-decoration: none;
   overflow-wrap: anywhere;
+}
+.sortable .main {
+  padding-right: 52px;
+}
+.corner {
+  position: absolute;
+  top: 10px;
+  right: 8px;
 }
 .main:hover h2 {
   text-decoration: underline;
