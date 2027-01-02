@@ -1,4 +1,4 @@
-# Working on Starsector Utils
+# Working on Mothballed
 
 For people and coding agents. A Tauri 2 desktop app: Rust for files and storage, Vue 3 and Vuetify for everything on screen.
 
@@ -47,9 +47,9 @@ The app keeps its data outside the repository:
 
 | | Database | Imported game data |
 | --- | --- | --- |
-| Windows | `%APPDATA%\io.jlyon.starsector-utils` | `%LOCALAPPDATA%\io.jlyon.starsector-utils\game-data` |
-| macOS | `~/Library/Application Support/io.jlyon.starsector-utils` | `game-data` in the same folder |
-| Linux | `~/.local/share/io.jlyon.starsector-utils` | `game-data` in the same folder |
+| Windows | `%APPDATA%\io.jlyon.mothballed` | `%LOCALAPPDATA%\io.jlyon.mothballed\game-data` |
+| macOS | `~/Library/Application Support/io.jlyon.mothballed` | `game-data` in the same folder |
+| Linux | `~/.local/share/io.jlyon.mothballed` | `game-data` in the same folder |
 
 ## How it fits together
 
@@ -63,13 +63,14 @@ The app keeps its data outside the repository:
 - `main.js` loads the game data into `utils/startup.js` before it imports any page or store. Modules that read `startup` can't be imported earlier.
 - The game data isn't in a store because it never changes while the app is open.
 - Use a store as `fleets.list`, not `const { list } = useFleetsStore()`, which would stop following changes.
+- The app used to be called Starsector Utils. `copy_from_starsector_utils` in `db.rs` copies the old database the first time Mothballed opens, so the old names there and in `lib.rs` have to stay. The `SSU1.` and `SSF1.` prefixes also date from then.
 - The window is created in `lib.rs` after the database opens, not by `tauri.conf.json`.
 - If the shape of the imported data changes, raise `DATA_VERSION` in `src-tauri/src/game/mod.rs`, so that the app imports again.
 - The Fitting Planner shows what's in the game's data, and leaves out what only the game's code knows, such as flux totals and which hullmods conflict. Copies of that code go out of date. `src/utils/fitting.js` has three exceptions, because fittings break without them: Heavy Ballistics Integration's discount, the bays from Converted Hangar and Converted Cargo Bay, and the most vents and capacitors for each hull size.
 - `src-tauri/src/game/hullmods.rs` has its own wording for a few descriptions that the import can't work out.
 - A fitting over its ordnance points is kept as a draft, but it can't be saved, exported, imported or added to a fleet.
 - Store tests stand in for Rust with `window.__TAURI_INTERNALS__.invoke`. `test/fleets.test.js` is an example.
-- Tests that need game data import `test/gameData.js` before anything that uses the data. Set `STARSECTOR_UTILS_DATA` to use a `game-data` folder that isn't in the usual place.
+- Tests that need game data import `test/gameData.js` before anything that uses the data. Set `MOTHBALLED_DATA` to use a `game-data` folder that isn't in the usual place.
 - `scripts/licenses.js` collects the libraries' licenses into `dist/licenses.txt` during `tauri build`, for Settings to show. The dev app doesn't have them.
 - Exported fittings start with `SSU1.`, and fleets with `SSF1.`. People share them, so old ones have to keep working. The format is in `src/utils/fittingCode.js`.
 

@@ -75,6 +75,27 @@ pub struct FleetFitting {
     pub count: u32,
 }
 
+/// Bring over the database from when the app was called Starsector Utils, unless
+/// there's already a new one. The old one is left where it is.
+pub fn copy_from_starsector_utils(old: &Path, new: &Path) -> Result<()> {
+    if new.exists() || !old.exists() {
+        return Ok(());
+    }
+    if let Some(folder) = new.parent() {
+        std::fs::create_dir_all(folder)?;
+    }
+    // Copy it under another name first, so an interrupted copy is never opened.
+    let unfinished = new.with_extension("copying");
+    if unfinished.exists() {
+        std::fs::remove_file(&unfinished)?;
+    }
+    // SQLite makes the copy, to include changes that are still in the `-wal` file.
+    Connection::open(old)?.execute("VACUUM INTO ?1", [unfinished.to_string_lossy()])?;
+    std::fs::rename(&unfinished, new)?;
+    log::info!("Copied the database from Starsector Utils");
+    Ok(())
+}
+
 pub struct Database(Mutex<Connection>);
 
 impl Database {
@@ -462,6 +483,33 @@ mod tests {
         let db = Database::prepare(old.0.into_inner().unwrap()).unwrap();
         assert_eq!(db.fittings().unwrap(), [fitting("1", "Old", 1)]);
         assert!(db.favorite_ships().unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_database_from_starsector_utils_is_copied_once() {
+        let folder = tempfile::tempdir().unwrap();
+        let old = folder.path().join("old/old.db");
+        let new = folder.path().join("new/new.db");
+
+        copy_from_starsector_utils(&old, &new).unwrap();
+        assert!(!new.exists());
+
+        // Left open, so that what's saved is still in the `-wal` file.
+        let old_db = Database::open(&old).unwrap();
+        old_db.save_fittings(&[fitting("1", "One", 1)]).unwrap();
+        old_db.save_fleet(&fleet("Fleet", &["1"])).unwrap();
+        std::fs::create_dir_all(new.parent().unwrap()).unwrap();
+        std::fs::write(new.with_extension("copying"), "interrupted").unwrap();
+        copy_from_starsector_utils(&old, &new).unwrap();
+        let db = Database::open(&new).unwrap();
+        assert_eq!(db.fittings().unwrap(), [fitting("1", "One", 1)]);
+        assert_eq!(db.fleets().unwrap(), [fleet("Fleet", &["1"])]);
+
+        db.delete_fitting("1").unwrap();
+        drop(db);
+        copy_from_starsector_utils(&old, &new).unwrap();
+        assert!(Database::open(&new).unwrap().fittings().unwrap().is_empty());
+        assert_eq!(old_db.fittings().unwrap().len(), 1);
     }
 
     #[test]

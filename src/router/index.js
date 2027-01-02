@@ -11,7 +11,7 @@ import {
 import HomeView from '../views/HomeView.vue'
 import { hideItemInfo } from '../directives/itemInfo.js'
 
-export const APP_NAME = 'Starsector Utils'
+export const APP_NAME = 'Mothballed'
 
 /**
  * Every page in the app. The navigation tray and the Home page are both built

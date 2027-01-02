@@ -1,5 +1,5 @@
 [package]
-name = "starsector-utils"
+name = "mothballed"
 # Not used. The app's version is the one in package.json.
 version = "0.0.0"
 description = "Tools for planning a Starsector campaign"
@@ -10,7 +10,7 @@ edition = "2024"
 [lib]
 # The `_lib` suffix keeps the library's name different from the program's,
 # which Windows needs. See https://github.com/rust-lang/cargo/issues/8519
-name = "starsector_utils_lib"
+name = "mothballed_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

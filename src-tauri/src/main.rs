@@ -2,5 +2,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    starsector_utils_lib::run()
+    mothballed_lib::run()
 }

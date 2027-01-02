@@ -2036,6 +2036,31 @@ dependencies = [
 ]
 
 [[package]]
+name = "mothballed"
+version = "0.0.0"
+dependencies = [
+ "flate2",
+ "log",
+ "quick-xml 0.43.0",
+ "regex",
+ "rusqlite",
+ "rusqlite_migration",
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-dialog",
+ "tauri-plugin-log",
+ "tauri-plugin-process",
+ "tauri-plugin-single-instance",
+ "tauri-plugin-updater",
+ "tempfile",
+ "thiserror 2.0.24",
+ "walkdir 3.1.1",
+ "zip",
+]
+
+[[package]]
 name = "muda"
 version = "0.22.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3286,31 +3311,6 @@ name = "stable_deref_trait"
 version = "1.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6ce2be8dc25455e1f91df71bfa12ad37d7af1092ae736f3a6cd0e37bc7810596"
-
-[[package]]
-name = "starsector-utils"
-version = "0.0.0"
-dependencies = [
- "flate2",
- "log",
- "quick-xml 0.43.0",
- "regex",
- "rusqlite",
- "rusqlite_migration",
- "serde",
- "serde_json",
- "tauri",
- "tauri-build",
- "tauri-plugin-dialog",
- "tauri-plugin-log",
- "tauri-plugin-process",
- "tauri-plugin-single-instance",
- "tauri-plugin-updater",
- "tempfile",
- "thiserror 2.0.24",
- "walkdir 3.1.1",
- "zip",
-]
 
 [[package]]
 name = "static_vcruntime"
