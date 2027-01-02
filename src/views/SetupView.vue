@@ -27,7 +27,7 @@ function skip() {
         max-width="620"
       >
         <h1 class="text-headline-medium mb-2">
-          {{ installFolder ? 'Updating Your Game Data' : 'Welcome to Starsector Utils' }}
+          {{ installFolder ? 'Updating Your Game Data' : 'Welcome to Mothballed' }}
         </h1>
         <p class="muted mb-6">
           {{

@@ -16,14 +16,19 @@ const error = ref('')
 
 const choices = computed(() => [
   { title: 'New Fleet', value: NEW },
-  ...fleets.list.map((f) => {
-    const count = f.fittings.find((x) => x.id === props.fitting?.id)?.count
-    return {
-      title: f.name,
-      value: f.id,
-      props: { disabled: count >= MAX_COUNT, subtitle: count ? `Already has ${count}` : undefined },
-    }
-  }),
+  ...fleets.list
+    .toSorted((a, b) => a.name.localeCompare(b.name))
+    .map((f) => {
+      const count = f.fittings.find((x) => x.id === props.fitting?.id)?.count
+      return {
+        title: f.name,
+        value: f.id,
+        props: {
+          disabled: count >= MAX_COUNT,
+          subtitle: count ? `Already has ${count}` : undefined,
+        },
+      }
+    }),
 ])
 watch(open, (now) => {
   if (!now) return

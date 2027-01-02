@@ -66,7 +66,7 @@ export function decodeString(code) {
   const prefix = [FITTINGS, FLEET].find((p) => text.startsWith(p))
   if (!prefix)
     throw new Error(
-      `This isn’t a string from Starsector Utils. They start with “${FITTINGS}” or “${FLEET}”`,
+      `This isn’t a string from Mothballed. They start with “${FITTINGS}” or “${FLEET}”`,
     )
   let data
   let list

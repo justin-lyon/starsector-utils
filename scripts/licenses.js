@@ -74,7 +74,7 @@ export function licenseDocument(libraries) {
   }
   const line = '-'.repeat(80)
   return [
-    'Starsector Utils is built with these libraries.',
+    'Mothballed is built with these libraries.',
     sorted
       .map((l) =>
         [`${l.name} ${l.version}`, l.license ?? 'see below', l.link].filter(Boolean).join(' - '),

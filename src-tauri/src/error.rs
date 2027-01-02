@@ -10,7 +10,7 @@ pub enum Error {
     #[error("The app’s database had a problem: {0}")]
     Database(#[from] rusqlite::Error),
     #[error(
-        "Your fittings and settings were saved by a newer version of Starsector Utils. Install the latest version to open them: github.com/justin-lyon/starsector-utils/releases"
+        "Your fittings and settings were saved by a newer version of Mothballed. Install the latest version to open them: github.com/justin-lyon/mothballed/releases"
     )]
     NewerDatabase,
     #[error("The app’s database couldn’t be updated: {0}")]

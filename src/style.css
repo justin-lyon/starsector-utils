@@ -15,3 +15,18 @@
 .v-switch .v-selection-control--dirty .v-switch__thumb {
   background: rgb(var(--v-theme-on-primary));
 }
+/* Lists that use useSortable. Any part of a card can be dragged, apart from its buttons. */
+.sortable > *,
+.drag-handle {
+  cursor: grab;
+}
+.dragging > * > * {
+  pointer-events: none;
+}
+.drag-place {
+  opacity: 0.35;
+}
+.drag-copy {
+  cursor: grabbing;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}

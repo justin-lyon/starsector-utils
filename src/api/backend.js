@@ -48,10 +48,15 @@ export const saveDraft = (shipId, fit) => call('save_draft', { shipId, fit })
 export const listFavoriteShips = () => call('list_favorite_ships')
 export const setFavoriteShip = (shipId, favorite) => call('set_favorite_ship', { shipId, favorite })
 
-/** Every fleet: [{ id, name, description, fittings }]. `fittings` is [{ id, count }]. */
+/**
+ * Every fleet: [{ id, name, description, fittings, position }]. `fittings` is [{ id, count }], and
+ * `position` is null if the player hasn't put it in a place.
+ */
 export const listFleets = () => call('list_fleets')
 /** Add a fleet, or replace the one with the same id. */
 export const saveFleet = (fleet) => call('save_fleet', { fleet })
+/** Put the fleets in this order, given as a list of their ids. */
+export const saveFleetOrder = (ids) => call('save_fleet_order', { ids })
 export const deleteFleet = (id) => call('delete_fleet', { id })
 
 // While developing, the app never asks GitHub. Set VITE_PRETEND_UPDATE to a version to see an update offered.

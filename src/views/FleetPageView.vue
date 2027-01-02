@@ -1,12 +1,14 @@
 <script setup>
-import { computed, onActivated, ref, watch } from 'vue'
+import { computed, onActivated, ref, useTemplateRef, watch } from 'vue'
 import { mdiArrowLeft, mdiExportVariant, mdiPencilOutline, mdiPlus } from '@mdi/js'
+import { useSortable } from '../composables/useSortable.js'
 import { APP_NAME } from '../router/index.js'
 import { useFleetsStore } from '../stores/fleets.js'
 import { useSavedFittingsStore } from '../stores/savedFittings.js'
 import { limits } from '../utils/fitting.js'
 import { fleetItems, fleetSummary, overNames, shipTotal } from '../utils/savedSearch.js'
 import AddFittingsDialog from '../components/AddFittingsDialog.vue'
+import DragHandle from '../components/DragHandle.vue'
 import ExportFittingsDialog from '../components/ExportFittingsDialog.vue'
 import FittingCard from '../components/FittingCard.vue'
 import FleetDialog from '../components/FleetDialog.vue'
@@ -43,6 +45,12 @@ const removeWithUndo = (item) =>
       run: () => tryTo(undo),
     }
   })
+
+// ---- Order ----
+
+const { move, moved } = useSortable(useTemplateRef('list'), items, (order) =>
+  tryTo(() => fleets.reorder(props.id, order)),
+)
 
 const setTitle = () => (document.title = `${fleet.value?.name ?? 'Fleet not found'} · ${APP_NAME}`)
 watch(
@@ -129,13 +137,24 @@ onActivated(setTitle)
 
       <ul
         v-if="items.length"
+        ref="list"
         class="list"
+        :class="{ sortable: items.length > 1 }"
       >
         <FittingCard
-          v-for="item in items"
+          v-for="(item, index) in items"
           :key="item.id"
           :item="item"
         >
+          <template
+            v-if="items.length > 1"
+            #corner
+          >
+            <DragHandle
+              :name="item.name"
+              @move="(step) => move(index, index + step)"
+            />
+          </template>
           <ShipCount
             :name="item.name"
             :count="item.count"
@@ -164,6 +183,13 @@ onActivated(setTitle)
       >
         {{ unknown }} more fitting{{ unknown === 1 ? '' : 's' }} can’t be shown because the ship
         isn’t in your game data.
+      </p>
+
+      <p
+        class="d-sr-only"
+        role="status"
+      >
+        {{ moved }}
       </p>
 
       <AddFittingsDialog
