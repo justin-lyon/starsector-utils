@@ -19,6 +19,7 @@ static MIGRATIONS: LazyLock<Migrations> = LazyLock::new(|| {
         M::up(include_str!("../migrations/002_favorite_ships.sql")),
         M::up(include_str!("../migrations/003_fleets.sql")),
         M::up(include_str!("../migrations/004_fleet_counts.sql")),
+        M::up(include_str!("../migrations/005_fleet_order.sql")),
     ])
 });
 
@@ -61,6 +62,9 @@ pub struct Fleet {
     pub description: String,
     /// In order.
     pub fittings: Vec<FleetFitting>,
+    /// Where the player put it among the fleets, if they have.
+    #[serde(default)]
+    pub position: Option<i64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -217,8 +221,8 @@ impl Database {
         let mut members = connection.prepare(
             "SELECT fitting_id, count FROM fleet_fittings WHERE fleet_id = ?1 ORDER BY position",
         )?;
-        let mut query =
-            connection.prepare("SELECT id, name, description FROM fleets ORDER BY rowid")?;
+        let mut query = connection
+            .prepare("SELECT id, name, description, position FROM fleets ORDER BY rowid")?;
         let rows = query.query_map([], |row| {
             let id: String = row.get(0)?;
             Ok(Fleet {
@@ -233,6 +237,7 @@ impl Database {
                 id,
                 name: row.get(1)?,
                 description: row.get(2)?,
+                position: row.get(3)?,
             })
         })?;
         Ok(rows.collect::<rusqlite::Result<_>>()?)
@@ -243,9 +248,9 @@ impl Database {
         let mut connection = self.connection();
         let transaction = connection.transaction()?;
         transaction.execute(
-            "INSERT INTO fleets (id, name, description) VALUES (?1, ?2, ?3)
-             ON CONFLICT (id) DO UPDATE SET name = excluded.name, description = excluded.description",
-            [&fleet.id, &fleet.name, &fleet.description],
+            "INSERT INTO fleets (id, name, description, position) VALUES (?1, ?2, ?3, ?4)
+             ON CONFLICT (id) DO UPDATE SET name = excluded.name, description = excluded.description, position = excluded.position",
+            params![fleet.id, fleet.name, fleet.description, fleet.position],
         )?;
         transaction.execute(
             "DELETE FROM fleet_fittings WHERE fleet_id = ?1",
@@ -255,6 +260,20 @@ impl Database {
             transaction.execute(
                 "INSERT INTO fleet_fittings (fleet_id, fitting_id, position, count) VALUES (?1, ?2, ?3, ?4)",
                 params![fleet.id, fitting.id, position as i64, fitting.count],
+            )?;
+        }
+        transaction.commit()?;
+        Ok(())
+    }
+
+    /// Put the fleets in this order, given as their ids.
+    pub fn save_fleet_order(&self, ids: &[String]) -> Result<()> {
+        let mut connection = self.connection();
+        let transaction = connection.transaction()?;
+        for (position, id) in ids.iter().enumerate() {
+            transaction.execute(
+                "UPDATE fleets SET position = ?2 WHERE id = ?1",
+                params![id, position as i64],
             )?;
         }
         transaction.commit()?;
@@ -363,7 +382,30 @@ mod tests {
                     count,
                 })
                 .collect(),
+            position: None,
         }
+    }
+
+    #[test]
+    fn fleets_keep_the_places_they_were_put_in() {
+        let db = database();
+        let named = |id: &str, position| Fleet {
+            id: id.into(),
+            position,
+            ..fleet(id, &[])
+        };
+        for id in ["a", "b", "new"] {
+            db.save_fleet(&named(id, None)).unwrap();
+        }
+        db.save_fleet_order(&["b".into(), "deleted".into(), "a".into()])
+            .unwrap();
+        let fleets = [named("a", Some(2)), named("b", Some(0)), named("new", None)];
+        assert_eq!(db.fleets().unwrap(), fleets);
+
+        // Bringing back a deleted fleet puts it where it was.
+        db.delete_fleet("b").unwrap();
+        db.save_fleet(&fleets[1]).unwrap();
+        assert!(db.fleets().unwrap().contains(&fleets[1]));
     }
 
     #[test]

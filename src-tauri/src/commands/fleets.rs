@@ -17,6 +17,11 @@ pub fn save_fleet(db: State<Database>, fleet: Fleet) -> Result<()> {
 }
 
 #[tauri::command]
+pub fn save_fleet_order(db: State<Database>, ids: Vec<String>) -> Result<()> {
+    db.save_fleet_order(&ids)
+}
+
+#[tauri::command]
 pub fn delete_fleet(db: State<Database>, id: String) -> Result<()> {
     db.delete_fleet(&id)
 }

@@ -8,7 +8,8 @@ import { HULL_SIZES } from '../utils/shipSearch.js'
 import { startup } from '../utils/startup.js'
 import ShipImage from './ShipImage.vue'
 
-// A saved fitting, as a list item. `item` comes from describeSaved. Buttons for the bottom corner go in the slot.
+// A saved fitting, as a list item. `item` comes from describeSaved. Buttons for the bottom corner go
+// in the default slot, and one for the top corner in `corner`.
 defineProps({ item: { type: Object, required: true } })
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
@@ -23,7 +24,10 @@ const addedMods = (item) => [
 </script>
 
 <template>
-  <li class="card">
+  <li
+    class="card"
+    :class="{ cornered: $slots.corner }"
+  >
     <router-link
       :to="savedPath(item.ship, item.id)"
       class="main"
@@ -48,6 +52,12 @@ const addedMods = (item) => [
         </p>
       </div>
     </router-link>
+    <div
+      v-if="$slots.corner"
+      class="corner"
+    >
+      <slot name="corner" />
+    </div>
     <div class="body">
       <p
         v-if="weaponText(item)"
@@ -121,6 +131,7 @@ const addedMods = (item) => [
 
 <style scoped>
 .card {
+  position: relative;
   display: flex;
   flex-direction: column;
   border: 1px solid rgba(var(--v-theme-surface-variant), 0.6);
@@ -135,6 +146,14 @@ const addedMods = (item) => [
   border-radius: 20px;
   color: inherit;
   text-decoration: none;
+}
+.cornered .main {
+  padding-right: 52px;
+}
+.corner {
+  position: absolute;
+  top: 10px;
+  right: 8px;
 }
 .main:hover h3 {
   text-decoration: underline;

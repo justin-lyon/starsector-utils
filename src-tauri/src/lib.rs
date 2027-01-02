@@ -48,6 +48,7 @@ pub fn run() {
             commands::fleets::delete_fleet,
             commands::fleets::list_fleets,
             commands::fleets::save_fleet,
+            commands::fleets::save_fleet_order,
             commands::game_data::find_install_folder,
             commands::game_data::get_setup,
             commands::game_data::load_game_data,

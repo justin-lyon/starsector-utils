@@ -108,13 +108,14 @@ test('totals count every ship', () => {
 })
 
 test('nothing changes on screen if it can’t be stored', async () => {
-  const { id } = await fleets.save({ name: 'Main' }, [one('a')])
+  const { id } = await fleets.save({ name: 'Main' }, [one('a'), one('b')])
   failing = true
+  await assert.rejects(fleets.reorder(id, ['b', 'a']), /disk is full/)
   await assert.rejects(fleets.removeFitting(id, 'a'), /disk is full/)
   await assert.rejects(fleets.setCount(id, 'a', 5), /disk is full/)
   await assert.rejects(fleets.remove(id), /disk is full/)
   failing = false
-  assert.equal(inside(id), 'a')
+  assert.equal(inside(id), 'a b')
 })
 
 test('an imported fleet never replaces one, and isn’t added twice', async () => {
@@ -129,4 +130,65 @@ test('an imported fleet never replaces one, and isn’t added twice', async () =
   assert.equal(inside(fleet.id), 'a×3 b c×99')
   assert.deepEqual(await fleets.addImported(shared), { fleet: fleets.find(fleet.id), added: false })
   assert.equal(fleets.list.length, 2)
+})
+
+test('fittings can be put in a new order', async () => {
+  const { id } = await fleets.save({ name: 'Main' }, ['a', 'b', 'c', 'd'].map(one))
+  await fleets.setCount(id, 'c', 3)
+  await fleets.reorder(id, ['c', 'a', 'b', 'd'])
+  assert.equal(inside(id), 'c×3 a b d')
+  // b can't be shown, so it isn't in the new order.
+  await fleets.reorder(id, ['d', 'c', 'a'])
+  assert.equal(inside(id), 'd c×3 b a')
+})
+
+test('moving again before the last move is stored doesn’t lose either', async () => {
+  const { id } = await fleets.save({ name: 'Main' }, ['a', 'b', 'c'].map(one))
+  // Answer each save only when told to.
+  const { invoke } = globalThis.window.__TAURI_INTERNALS__
+  const waiting = []
+  globalThis.window.__TAURI_INTERNALS__.invoke = () =>
+    new Promise((resolve, reject) => waiting.push({ resolve, reject }))
+  try {
+    const first = fleets.reorder(id, ['b', 'a', 'c'])
+    const second = fleets.reorder(id, ['b', 'c', 'a'])
+    waiting[0].resolve()
+    await first
+    assert.equal(inside(id), 'b c a')
+    waiting[1].resolve()
+    await second
+    assert.equal(inside(id), 'b c a')
+
+    // If neither can be stored, it goes back to how it was before both.
+    const failures = [fleets.reorder(id, ['c', 'b', 'a']), fleets.reorder(id, ['c', 'a', 'b'])]
+    for (const { reject } of waiting.slice(2)) reject('disk is full')
+    for (const failure of failures) await assert.rejects(failure, /disk is full/)
+    assert.equal(inside(id), 'b c a')
+  } finally {
+    globalThis.window.__TAURI_INTERNALS__.invoke = invoke
+  }
+})
+
+test('fleets are in order of name until the player moves one', async () => {
+  const names = () => fleets.list.map((f) => f.name).join(' ')
+  const ids = {}
+  for (const name of ['C', 'A', 'B']) ids[name] = (await fleets.save({ name })).id
+  assert.equal(names(), 'A B C')
+  failing = true
+  await assert.rejects(fleets.reorderFleets([ids.C, ids.A, ids.B]), /disk is full/)
+  failing = false
+  assert.equal(names(), 'A B C')
+
+  await fleets.reorderFleets([ids.C, ids.A, ids.B])
+  assert.equal(names(), 'C A B')
+  assert.deepEqual(calls.at(-1), ['save_fleet_order', { ids: [ids.C, ids.A, ids.B] }])
+
+  // New ones go last, and changing or restoring one leaves it where it is.
+  await fleets.save({ name: 'AA' })
+  await fleets.save({ id: ids.C, name: 'Z' })
+  await fleets.addFitting(ids.A, 'x')
+  const undo = await fleets.remove(ids.A)
+  assert.equal(names(), 'Z B AA')
+  await undo()
+  assert.equal(names(), 'Z A B AA')
 })
